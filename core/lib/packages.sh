@@ -583,7 +583,7 @@ install_profile() {
   name=$(desktop_profile_name "$1")
   reason=$(desktop_profile_ready "$name") || die "$reason"
   log "Desktop: $(desktop_profile_get "$name" title)"
-  for module in $(desktop_profile_modules "$name"); do
+  for module in $(desktop_wanted_modules "$name"); do
     DEMIARCH_PROFILE=$name module_install "$module"
   done
 }

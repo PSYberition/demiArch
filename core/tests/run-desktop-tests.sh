@@ -263,6 +263,12 @@ brave_is_the_browser() {
   [[ $(module_get brave-origin setup) == browser_brave_origin_setup ]] || return 1
   grep -q '"SUPER + W", hl.dsp.exec_cmd("brave-origin' "$repo/desktops/shared/hypr/binds.lua" || return 1
   ! grep -q 'firefox' "$repo/desktops/shared/hypr/binds.lua" || return 1
+  # Vimium, Enhancer for YouTube and Dark Reader are force-installed by a managed policy.
+  jq -e '.ExtensionInstallForcelist | length == 3' "$repo/packages/browser/extensions.json" >/dev/null || return 1
+  grep -q 'dbepggeogbaibhgnhhndojpepiihcmeb' "$repo/packages/browser/extensions.json" || return 1
+  grep -q 'ponfpcnoihfmfllpaingbgckeeldkhle' "$repo/packages/browser/extensions.json" || return 1
+  grep -q 'eimadpbcbfnmbkopoojfekhnkhdbieeh' "$repo/packages/browser/extensions.json" || return 1
+  grep -q 'browser/extensions.json' "$repo/lib/desktop.sh" || return 1
   # Nothing in the browser setup leans on sudo rules.
   ! grep -Rqs 'NOPASSWD\|sudoers' "$repo/lib" "$repo/packages" "$repo/desktops" || return 1
   ! grep -q '^[^#]*sudo' "$repo/desktops/shared/hypr/wallpaper.sh"
@@ -296,7 +302,7 @@ wallpaper_colors() {
     [[ " $(desktop_profile_modules "$name") " == *" matugen "* ]] || return 1
     links=$(desktop_profile_links "$name")
     [[ $links == *"shared/hypr/wallpaper.sh:hypr/wallpaper.sh"* ]] || return 1
-    [[ $links == *"shared/wallpapers/demiarch-default.png:hypr/wallpapers/demiarch-default.png"* ]] || return 1
+    [[ $links == *"shared/wallpapers/demiarch-default.jpg:hypr/wallpapers/demiarch-default.jpg"* ]] || return 1
   done
   [[ $(module_get matugen repo) == *matugen* && $(module_get matugen repo) == *swaybg* ]] || return 1
   links=$(module_get matugen links)
@@ -314,9 +320,9 @@ wallpaper_colors() {
     && grep -q '"SUPER + ALT + B".*wallpaper.sh next' "$repo/desktops/shared/hypr/binds.lua" \
     && grep -q 'source-color-index 0' "$repo/desktops/shared/hypr/wallpaper.sh" \
     && grep -q '"SUPER + ALT + C".*wallpaper.sh screen' "$repo/desktops/shared/hypr/binds.lua" \
-    && grep -q 'hypr/wallpapers/demiarch-default.png' "$repo/desktops/shared/hypr/wallpaper.sh" \
-    && head -c 8 "$repo/desktops/shared/wallpapers/demiarch-default.png" | od -An -tx1 | grep -q '89 50 4e 47' \
-    && [[ -s $repo/desktops/shared/wallpapers/demiarch-default.svg ]] \
+    && grep -q 'hypr/wallpapers/demiarch-default.jpg' "$repo/desktops/shared/hypr/wallpaper.sh" \
+    && head -c 3 "$repo/desktops/shared/wallpapers/demiarch-default.jpg" | od -An -tx1 | grep -q 'ff d8 ff' \
+    && (( $(stat -c %s "$repo/desktops/shared/wallpapers/demiarch-default.jpg") < 5000000 )) \
     && grep -q 'brave-color' "$repo/desktops/shared/matugen/config.toml" \
     && [[ -x $repo/desktops/shared/hypr/wallpaper.sh ]]
 }
@@ -354,7 +360,7 @@ idle_order() {
   grep -q '^python-terminaltexteffects ' "$repo/packages/aur-vetted.list" || return 1
   [[ -x $repo/desktops/shared/hypr/screensaver.sh && -s $repo/desktops/shared/hypr/screensaver.txt ]] || return 1
   [[ $(module_get screensaver links) == *screensaver-small.txt* ]] || return 1
-  (( $(LC_ALL=C.UTF-8 wc -L < "$repo/desktops/shared/hypr/screensaver.txt") <= 90 )) || return 1
+  (( $(LC_ALL=C.UTF-8 wc -L < "$repo/desktops/shared/hypr/screensaver.txt") <= 90 )) && (( $(grep -c . "$repo/desktops/shared/hypr/screensaver.txt") >= 20 )) || return 1
   [[ $(grep -oE '^ *timeout = [0-9]+' "$idle" | awk '{printf "%s ", $3}') == "300 600 660 900 " ]] || return 1
   grep -q 'screensaver.sh start' "$idle" && grep -q 'inhibit_sleep = 3' "$idle" \
     && grep -q 'after_sleep_cmd = .*hl.dsp.dpms' "$idle" || return 1
@@ -513,6 +519,52 @@ grok_bot_adopts_old_updater() {
   grep -rq 'AUR clone' "$work/gbhome/.local/state/demiarch/backups"
 }
 
+# The update counter: both bars have it, it is always visible, it reads only a cache in the bar
+# and counts pacman, vetted AUR and release updates (all mocked here, no network, no pacman).
+update_counter_ok() {
+  local script=$repo/desktops/shared/waybar/updates.sh bin=$work/upd/bin out
+  local d
+  for d in standard tiling; do
+    jq -e '.["modules-right"] | index("custom/updates")' <(sed 's|^ *//.*||' "$repo/desktops/$d/waybar.jsonc") >/dev/null || return 1
+    grep -q 'waybar/updates.sh:waybar/updates.sh' "$repo/desktops/$d/profile.conf" || return 1
+  done
+  grep -q 'issues/1' "$script" && grep -q 'Roadmap' "$script" || return 1
+  grep -q 'pacman-contrib' "$repo/packages/utilities.conf" || return 1
+  mkdir -p "$bin" "$work/upd/tb/packages" "$work/upd/cache"
+  printf 'foo  someone  vetted\n' > "$work/upd/tb/packages/aur-vetted.list"
+  printf '#!/bin/sh\nprintf "linux 1 -> 2\\nbar 1 -> 2\\n"\n' > "$bin/checkupdates"
+  printf '#!/bin/sh\ncase "$1" in -Qq) exit 0;; -Q) echo "$3 1.0-1";; esac\n' > "$bin/pacman"
+  printf '#!/bin/sh\n[ "$1" = "$2" ] && echo 0 || echo 1\n' > "$bin/vercmp"
+  printf '#!/bin/sh\ncase "$*" in\n *aur.archlinux*) echo %s;;\n *api.github*) echo %s;;\nesac\n' \
+    "'{\"results\":[{\"Name\":\"foo\",\"Version\":\"2-1\",\"Maintainer\":\"someone\"}]}'" "'{\"tag_name\":\"v9.9.9\"}'" > "$bin/curl"
+  chmod +x "$bin"/*
+  echo 0.1.0 > "$work/upd/tb/VERSION"
+  local env=(env "PATH=$bin:$PATH" "XDG_CACHE_HOME=$work/upd/cache" "DEMIARCH_TOOLBOX_DIR=$work/upd/tb" "DEMIARCH_STATE_FILE=$work/upd/none")
+  # With no cache it answers at once (icon only), and always gives valid JSON.
+  out=$("${env[@]}" bash "$script" show) || return 1
+  jq -e '.text | length > 0' <<<"$out" >/dev/null || return 1
+  # That first look started a refresh in the background; let it finish.
+  for _ in 1 2 3 4 5 6 7 8 9 10; do [[ -s $work/upd/cache/demiarch/updates.cache ]] && break; sleep 0.3; done
+  sleep 0.3
+  out=$("${env[@]}" bash "$script" show)
+  jq -e '.class == "pending" and (.text | endswith(" 4"))' <<<"$out" >/dev/null || return 1
+  # Offline: the lookups fail, the last answers stay, and nothing hangs.
+  printf '#!/bin/sh\nexit 6\n' > "$bin/curl"
+  rm -f "$work/upd/cache/demiarch/updates.lock"
+  "${env[@]}" bash "$script" refresh || return 1
+  jq -e '.text | endswith(" 4")' <<<"$("${env[@]}" bash "$script" show)" >/dev/null || return 1
+}
+
+# The dA mark on the Apps button: a matugen template (follows the theme), a first copy, the CSS.
+start_button_mark() {
+  grep -q 'colors.surface' "$repo/desktops/shared/matugen/templates/mark.svg" || return 1
+  grep -q 'templates.mark' "$repo/desktops/shared/matugen/config.toml" || return 1
+  grep -q 'templates/mark.svg' "$repo/packages/matugen.conf" || return 1
+  grep -q 'waybar/mark.svg' "$repo/lib/desktop.sh" || return 1
+  grep -q 'url("mark.svg")' "$repo/desktops/shared/waybar/style.css" || return 1
+  [[ -s $repo/desktops/shared/waybar/mark.svg ]]
+}
+
 check "module files have a title and a description" module_files_ok
 check "steam.conf asks for multilib and detected 32-bit graphics" steam_file_ok
 check "steam on the nvidia desktop gets lib32-nvidia-utils" steam_nvidia
@@ -532,6 +584,8 @@ check "native still works and means tiling" native_means_tiling
 check "a dry run links every file and writes the hardware layer" dry_run_links
 check "the desktops use ly instead of SDDM" ly_replaces_sddm
 check "Brave Origin is the browser, from the vetted AUR package, with no sudo rules" brave_is_the_browser
+check "the update counter is on both bars, always visible, offline-safe" update_counter_ok
+check "the dA mark is on the Apps button and follows the theme" start_button_mark
 check "the browser color helper accepts only a color and fixes loose policy folders" browser_color_helper
 check "screensaver, then lock, then screen off; one lock path" idle_order
 check "kernel messages stay off the login console" quiet_console

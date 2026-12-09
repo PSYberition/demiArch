@@ -213,6 +213,34 @@ desktop_profile_get() {
 }
 
 desktop_profile_modules() { desktop_profile_get "$1" modules; }
+
+# The default apps a person may turn off. Everything else in a profile is part of the desktop.
+# DEMIARCH_SKIP_APPS (words or commas, from the installer's apps page or the environment, and
+# kept in /etc/demiarch/state.conf so demiarch update does not bring them back) names the ones
+# to leave out. All of them are on by default.
+DEMIARCH_OPTIONAL_APPS="brave-origin grok-bot thunar"
+
+# desktop_skipped_apps: the optional apps turned off, one word each (unknown names ignored).
+desktop_skipped_apps() {
+  local raw app out=()
+  if [[ -v DEMIARCH_SKIP_APPS ]]; then raw=$DEMIARCH_SKIP_APPS
+  else raw=$(state_get DEMIARCH_SKIP_APPS 2>/dev/null || true); fi
+  raw=${raw//,/ }
+  for app in $raw; do
+    [[ " $DEMIARCH_OPTIONAL_APPS " == *" $app "* && " ${out[*]:-} " != *" $app "* ]] && out+=("$app")
+  done
+  echo "${out[*]:-}"
+}
+
+# desktop_wanted_modules NAME: the profile's modules, without the apps that are turned off.
+desktop_wanted_modules() {
+  local module skipped
+  skipped=" $(desktop_skipped_apps) "
+  for module in $(desktop_profile_modules "$1"); do
+    [[ $skipped == *" $module "* ]] && continue
+    echo "$module"
+  done
+}
 desktop_profile_links() { desktop_profile_get "$1" links; }
 
 # desktop_profile_ready NAME: fail, and say why, when the profile or one of its files is missing.
@@ -532,7 +560,7 @@ desktop_user_dirs() {
 #   - the toolbar color watcher: matugen writes ~/.local/state/demiarch/brave-color, a root
 #     path unit notices, and demiarch-browser-color puts it into /etc/brave/policies/managed
 #     (root 0755 folders, root 0644 color.json). No sudo rule, nothing the account can write.
-#   - a starting color, and on NVIDIA berition's flag against black fullscreen video.
+#   - the default extensions (a policy file, extensions.json), a starting color, and on NVIDIA berition's flag against black fullscreen video.
 #   - Brave Origin as the default browser, unless the account already picked another one.
 browser_brave_origin_setup() {
   local user home group dest=$DEMIARCH_DESTDIR unit
@@ -584,6 +612,13 @@ EOF2
     printf '{"BrowserThemeColor": "#131318", "BrowserColorScheme": "device"}\n' \
       | managed_text "$dest/etc/brave/policies/managed/color.json" 644
   fi
+
+  # Default extensions, installed by Brave itself from the Chrome Web Store (a machine policy,
+  # so they arrive on the first start with the internet): Vimium, Enhancer for YouTube and
+  # Dark Reader, with their own default settings. A separate file from color.json, so the color
+  # helper never touches it.
+  managed_file "$DEMIARCH_ROOT/packages/browser/extensions.json" \
+    "$dest/etc/brave/policies/managed/extensions.json" 644
 
   ensure_user_dir "$home/.local/state/demiarch"
   as_root systemctl daemon-reload 2>/dev/null || true
@@ -644,7 +679,7 @@ desktop_colors_setup() {
   local user home pair src dst
   user=$(config_user)
   home=$(config_home "$user")
-  for pair in waybar/colors.css swaync/colors.css wofi/colors.css; do
+  for pair in waybar/colors.css waybar/mark.svg swaync/colors.css wofi/colors.css; do
     src=$DEMIARCH_ROOT/desktops/shared/$pair dst=$home/.config/$pair
     [[ -e $dst ]] && continue
     if [[ -n ${DEMIARCH_DRY_RUN:-} ]]; then echo "would write the first $dst"; continue; fi

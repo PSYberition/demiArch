@@ -27,6 +27,12 @@ input_path = './templates/waybar.css'
 output_path = '~/.config/waybar/colors.css'
 post_hook = 'pkill -USR2 -x waybar || true'
 
+# The dA mark on the Apps button, in the bar's button text color.
+[templates.mark]
+input_path = './templates/mark.svg'
+output_path = '~/.config/waybar/mark.svg'
+post_hook = 'pkill -USR2 -x waybar || true'
+
 [templates.swaync]
 input_path = './templates/swaync.css'
 output_path = '~/.config/swaync/colors.css'

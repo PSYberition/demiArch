@@ -113,7 +113,7 @@ main() {
   if [[ $profile == none ]]; then
     ok "no desktop on this machine, so there are no desktop packages or config to check"
   else
-    for module in $(desktop_profile_modules "$profile"); do
+    for module in $(desktop_wanted_modules "$profile"); do
       module_install "$module" || rc=1
     done
   fi

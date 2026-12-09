@@ -236,7 +236,7 @@ wiz_menu() {
         if (( ${WIZ_MULTI:-0} )); then
           WIZ_TICKED=''
           for i in "${!ticked[@]}"; do (( ticked[i] )) && WIZ_TICKED+="$i "; done
-          if [[ -z $WIZ_TICKED ]]; then note="Tick at least one with the Space bar."; continue; fi
+          if [[ -z $WIZ_TICKED && -z ${WIZ_MULTI_NONE_OK:-} ]]; then note="Tick at least one with the Space bar."; continue; fi
         fi
         WIZ_CHOICE=$sel; return 0 ;;
     esac
@@ -577,6 +577,40 @@ wiz_screen_desktop() {
   esac
 }
 
+# The default apps, each on unless unticked: "module|Name|what it is". DEMIARCH_OPTIONAL_APPS
+# in desktop.sh is the list the installer accepts.
+WIZ_APPS=(
+  "brave-origin|Brave Origin browser|With Vimium, Enhancer for YouTube and Dark Reader added"
+  "grok-bot|Grok Bot|The assistant app; starts at login and opens with Super+G"
+  "thunar|Thunar file manager|Opens with Super+E"
+)
+
+# wiz_screen_apps: which default apps to install. All are ticked; Space turns one off. Not
+# asked with no desktop. Sets WIZ_SKIP_APPS (module names, space between).
+wiz_screen_apps() {
+  WIZ_CURRENT_STEP=Account
+  local item i skip='' items=()
+  [[ -n ${WIZ_APPS_TICKED+x} ]] || { WIZ_APPS_TICKED=''; for i in "${!WIZ_APPS[@]}"; do WIZ_APPS_TICKED+="$i "; done; }
+  for item in "${WIZ_APPS[@]}"; do
+    item=${item#*|}
+    items+=("${item%%|*}|${item#*|}")
+  done
+  # Not prefix assignments: bash puts those back when the function returns, and the ticks
+  # would be lost.
+  local rc=0
+  WIZ_MULTI=1 WIZ_MULTI_NONE_OK=1 WIZ_TICKED=$WIZ_APPS_TICKED
+  wiz_menu Account "Which apps should come with the desktop?" \
+    "They are all on by default. Press Space to turn one off, then Enter. You can add any of them later with sudo pacman." 0 \
+    "${items[@]}" || rc=$?
+  WIZ_MULTI=0 WIZ_MULTI_NONE_OK=
+  (( rc == 0 )) || return 1
+  WIZ_APPS_TICKED=$WIZ_TICKED
+  for i in "${!WIZ_APPS[@]}"; do
+    [[ " $WIZ_APPS_TICKED " == *" $i "* ]] || skip+="${WIZ_APPS[i]%%|*} "
+  done
+  WIZ_SKIP_APPS=${skip% }
+}
+
 # wiz_summary: the choices in plain English, one per line.
 wiz_summary() {
   local index
@@ -600,6 +634,10 @@ wiz_summary() {
     tiling) printf 'Desktop:         tiling (keyboard-driven Hyprland)\n' ;;
     *)      printf 'Desktop:         standard (Windows-style taskbar and floating windows)\n' ;;
   esac
+  if [[ $WIZ_PROFILE != none ]]; then
+    if [[ -n ${WIZ_SKIP_APPS:-} ]]; then printf 'Apps left out:   %s\n' "${WIZ_SKIP_APPS// /, }"
+    else printf 'Apps:            all the default apps\n'; fi
+  fi
 }
 
 # wiz_screen_review: the summary, and a way back to any answer. 0 = install, 1 = back,
@@ -615,14 +653,14 @@ wiz_screen_review() {
 Nothing has been changed yet. If something is wrong, choose it below to change it." 0 \
       "Looks good, continue|You'll be asked to confirm before anything is erased" \
       "Change the drive" "Change the time zone" "Change the keyboard or language" \
-      "Change the computer name or account" "Change the desktop" || return 1
+      "Change the computer name or account" "Change the desktop or its apps" || return 1
     case $WIZ_CHOICE in
       0) wiz_screen_confirm && return 0 ;;
       1) WIZ_JUMP=drive WIZ_JUMP_END=layout; return 2 ;;
       2) WIZ_JUMP=timezone WIZ_JUMP_END=timezone; return 2 ;;
       3) WIZ_JUMP=keymap WIZ_JUMP_END=language; return 2 ;;
       4) WIZ_JUMP=hostname WIZ_JUMP_END=password; return 2 ;;
-      5) WIZ_JUMP=desktop WIZ_JUMP_END=desktop; return 2 ;;
+      5) WIZ_JUMP=desktop WIZ_JUMP_END=apps; return 2 ;;
     esac
   done
 }
@@ -656,19 +694,32 @@ Make sure you have a copy of anything you want to keep." 0 \
 # wiz_questions: every question, with Back and the review page. On return the DEMIARCH_*
 # variables the rest of install.sh reads are set, and WIZ_CONFIRMED is 1.
 wiz_questions() {
-  local -a screens=(drive layout timezone keymap language hostname user password desktop review)
+  local -a screens=(drive layout timezone keymap language hostname user password desktop apps review)
   local i=0 direction=1 name rc review_index=$(( ${#screens[@]} - 1 )) edit=0 edit_end=0 j
   WIZ_DISKS=${DEMIARCH_DISKS:-} WIZ_LAYOUT=${DEMIARCH_LAYOUT:-single}
   WIZ_TIMEZONE=${DEMIARCH_TIMEZONE:-UTC} WIZ_KEYMAP=${DEMIARCH_KEYMAP:-us}
   WIZ_LOCALE=${DEMIARCH_LOCALE:-en_US.UTF-8} WIZ_HOSTNAME=${DEMIARCH_HOSTNAME:-}
   WIZ_USER=${DEMIARCH_USER:-} WIZ_PASSWORD=${DEMIARCH_PASSWORD:-}
   WIZ_PROFILE=${DEMIARCH_PROFILE:-standard}
+  WIZ_SKIP_APPS=${DEMIARCH_SKIP_APPS:-}
+  WIZ_APPS_TICKED=
+  local app idx
+  for idx in "${!WIZ_APPS[@]}"; do
+    app=${WIZ_APPS[idx]%%|*}
+    [[ " ${WIZ_SKIP_APPS//,/ } " == *" $app "* ]] || WIZ_APPS_TICKED+="$idx "
+  done
   [[ $WIZ_PROFILE == native ]] && WIZ_PROFILE=tiling
   WIZ_CONFIRMED=0
   while (( i < ${#screens[@]} )); do
     name=${screens[i]}
     if [[ $name == layout ]] && [[ $WIZ_DISKS != *' '* ]]; then
       WIZ_LAYOUT=single
+      if (( direction > 0 && edit )); then i=$review_index; edit=0
+      else i=$(( i + direction )); (( i >= 0 )) || i=0; fi
+      continue
+    fi
+    if [[ $name == apps && $WIZ_PROFILE == none ]]; then
+      WIZ_SKIP_APPS=
       if (( direction > 0 && edit )); then i=$review_index; edit=0
       else i=$(( i + direction )); (( i >= 0 )) || i=0; fi
       continue
@@ -696,6 +747,7 @@ wiz_questions() {
   DEMIARCH_HOSTNAME=$WIZ_HOSTNAME DEMIARCH_USER=$WIZ_USER
   [[ -z $WIZ_PASSWORD ]] || DEMIARCH_PASSWORD=$WIZ_PASSWORD
   DEMIARCH_PROFILE=$WIZ_PROFILE
+  DEMIARCH_SKIP_APPS=$WIZ_SKIP_APPS
 }
 
 # ──────────────────────────────────────────────────────────────────────────────── installing ──

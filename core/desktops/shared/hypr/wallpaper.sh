@@ -13,12 +13,12 @@
 # Wallpapers live in ~/Pictures/wallpapers (pictures, or .mp4 videos when mpvpaper is
 # installed; without it a video shows its first frame). Each one is shown once before any
 # repeats. A different folder: wallpaper.sh next /some/folder. The default wallpaper is
-# ~/.config/hypr/wallpapers/demiarch-default.png; your own folder is never written to.
+# ~/.config/hypr/wallpapers/demiarch-default.jpg; your own folder is never written to.
 set -uo pipefail
 
 pictures=${XDG_PICTURES_DIR:-$HOME/Pictures}
 folder=$pictures/wallpapers
-default=${XDG_CONFIG_HOME:-$HOME/.config}/hypr/wallpapers/demiarch-default.png
+default=${XDG_CONFIG_HOME:-$HOME/.config}/hypr/wallpapers/demiarch-default.jpg
 state=${XDG_STATE_HOME:-$HOME/.local/state}/demiarch
 cache=${XDG_CACHE_HOME:-$HOME/.cache}/demiarch
 mkdir -p "$state" "$cache"

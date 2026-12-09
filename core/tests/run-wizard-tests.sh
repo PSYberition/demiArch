@@ -42,8 +42,8 @@ run_wizard() {
 }
 # Welcome, drive, time zone (best guess), keyboard, language, computer name (default), user.
 HAPPY="$ENTER$ENTER$ENTER$ENTER$ENTER${ENTER}alex${ENTER}"
-# Desktop (tiling), review (looks good), then "Show me the plan".
-HAPPY+="$ENTER$ENTER"'j'"$ENTER"
+# Desktop (standard), apps (all on), review (looks good), then "Show me the plan".
+HAPPY+="$ENTER$ENTER$ENTER"'j'"$ENTER"
 screen_has() { grep -qF -- "$1" "$work/screens.txt"; }
 out_has()    { grep -qF -- "$1" "$work/stdout.txt"; }
 
@@ -88,7 +88,7 @@ root_is_refused() {
 review_can_change_an_answer() {
   # At the review page choose "Change the computer name or account", type new names, and
   # land back on the review page, which shows them.
-  local keys="$ENTER$ENTER$ENTER$ENTER$ENTER${ENTER}alex${ENTER}$ENTER"   # ... desktop
+  local keys="$ENTER$ENTER$ENTER$ENTER$ENTER${ENTER}alex${ENTER}$ENTER$ENTER"   # ... desktop, apps
   keys+="jjjj$ENTER"                                       # review: change the computer name
   keys+="my-pc${ENTER}jan${ENTER}"                         # new name, new user
   keys+="$ENTER"'j'"$ENTER"                                 # review ok, show the plan
@@ -116,6 +116,7 @@ desktop_page_offers_three_choices() {
 tiling_can_be_chosen() {
   local keys="$ENTER$ENTER$ENTER$ENTER$ENTER${ENTER}alex${ENTER}"
   keys+="j$ENTER"                                         # desktop: tiling
+  keys+="$ENTER"                                          # apps: all on
   keys+="$ENTER"'j'"$ENTER"                                # review ok, show the plan
   run_wizard "$keys"
   (( status == 0 )) && out_has 'Desktop:        tiling Hyprland (keyboard-driven)' \
@@ -129,6 +130,17 @@ no_desktop_can_be_chosen() {
   (( status == 0 )) && out_has 'Desktop:        none, the base system only' \
     && out_has 'Desktop: none. The new system boots to a text login.'
 }
+apps_page_untick_leaves_the_app_out() {
+  # On the apps page move to Thunar and untick it with Space.
+  local keys="$ENTER$ENTER$ENTER$ENTER$ENTER${ENTER}alex${ENTER}$ENTER"   # ... desktop: standard
+  keys+="jj ${ENTER}"                                     # apps: untick Thunar, continue
+  keys+="$ENTER"'j'"$ENTER"                                # review ok, show the plan
+  run_wizard "$keys"
+  (( status == 0 )) && screen_has 'Which apps should come with the desktop?' \
+    && out_has 'default apps turned off: thunar' \
+    && ! grep -A3 'modules:' "$work/stdout.txt" | sed '/default apps turned off/,$d' | grep -qw thunar
+}
+
 native_preset_means_tiling() {
   status=0
   env DEMIARCH_SYSROOT="$fixture/root" DEMIARCH_VIRT=kvm DEMIARCH_DISKS=/dev/vda \
@@ -372,6 +384,7 @@ check "the root account name is refused" root_is_refused
 check "the desktop page offers standard, tiling and none in plain words" desktop_page_offers_three_choices
 check "the tiling desktop can be chosen" tiling_can_be_chosen
 check "no desktop can be chosen" no_desktop_can_be_chosen
+check "unticking an app on the apps page leaves it out" apps_page_untick_leaves_the_app_out
 check "the old name native still means tiling" native_preset_means_tiling
 check "the review page can change an answer and come back" review_can_change_an_answer
 check "quitting changes nothing" quitting_changes_nothing

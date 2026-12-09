@@ -16,6 +16,7 @@
   ],
   "modules-right": [
     "tray",
+    "custom/updates",
     "pulseaudio",
     "network",
     "bluetooth",
@@ -78,6 +79,14 @@
   "clock": {
     "format": "{:%H:%M  %a %d %b}",
     "tooltip-format": "<tt>{calendar}</tt>"
+  },
+  "custom/updates": {
+    "exec": "~/.config/waybar/updates.sh show",
+    "return-type": "json",
+    "interval": 300,
+    "signal": 8,
+    "on-click": "~/.config/waybar/updates.sh update",
+    "on-click-right": "~/.config/waybar/updates.sh roadmap"
   },
   "custom/power": {
     "format": "⏻",

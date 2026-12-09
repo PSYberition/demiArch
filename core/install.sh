@@ -47,6 +47,11 @@
 #                   taskbar; the default a real install offers). tiling installs the
 #                   keyboard-driven tiling desktop (native is its old name). none stops after
 #                   the base system. A dry run uses standard when this is unset, and says so.
+# DEMIARCH_SKIP_APPS
+#                   default apps to leave out, by module name: brave-origin, grok-bot, thunar
+#                   (words or commas). Every default app is installed unless it is named here.
+#                   The guided pages ask this on the "apps" page. Kept in state.conf, so
+#                   demiarch update does not bring them back.
 # DEMIARCH_LIB32_DRIVERS
 #                   no leaves out the 32-bit graphics drivers and the multilib repository,
 #                   which are installed by default. LIB32_DRIVERS=no in local.conf does the
@@ -536,6 +541,15 @@ choose_profile() {
   done
 }
 choose_profile
+# The default apps left out, by module name; unknown names are an error, not ignored.
+if [[ -n ${DEMIARCH_SKIP_APPS:-} ]]; then
+  for app in ${DEMIARCH_SKIP_APPS//,/ }; do
+    [[ " $DEMIARCH_OPTIONAL_APPS " == *" $app "* ]] \
+      || die "DEMIARCH_SKIP_APPS can name: $DEMIARCH_OPTIONAL_APPS (not $app)"
+  done
+fi
+DEMIARCH_SKIP_APPS=$(desktop_skipped_apps)
+[[ $DEMIARCH_PROFILE == none ]] && DEMIARCH_SKIP_APPS=
 if [[ $DEMIARCH_PROFILE != none ]]; then
   profile_problem=$(desktop_profile_ready "$DEMIARCH_PROFILE") || die "$profile_problem"
 fi
@@ -665,8 +679,9 @@ ${DEMIARCH_USER:-<asked>}, updates follow ${DEMIARCH_REF:-$DEMIARCH_DEFAULT_REF}
   else
     echo "  Desktop: $(desktop_profile_get "$DEMIARCH_PROFILE" title), installed inside the new system"
     echo "    demiarch install --profile $DEMIARCH_PROFILE --yes"
-    echo "    modules: $(desktop_profile_modules "$DEMIARCH_PROFILE")" \
+    echo "    modules: $(desktop_wanted_modules "$DEMIARCH_PROFILE" | tr '\n' ' ')" \
       | fold -s -w 92 | sed '2,$ s/^/    /'
+    [[ -z $DEMIARCH_SKIP_APPS ]] || echo "    default apps turned off: $DEMIARCH_SKIP_APPS"
     echo "    Official repositories, plus vetted AUR packages (packages/aur-vetted.list: brave-origin-bin)."
     echo "    Hyprland plugins are built with hyprpm at the first login (it asks for your password)."
     echo "    Hyprland layers: hyprland visuals input binds mode rules plugins autostart (.lua)"
@@ -824,6 +839,7 @@ ln -sf ../lib/demiarch/bin/demiarch /mnt/usr/local/bin/demiarch
 state_text \
   DEMIARCH_PROFILE="$DEMIARCH_PROFILE" \
   DEMIARCH_USER="$DEMIARCH_USER" \
+  DEMIARCH_SKIP_APPS="$DEMIARCH_SKIP_APPS" \
   DEMIARCH_REPO_URL="${DEMIARCH_REPO_URL:-$DEMIARCH_DEFAULT_REPO_URL}" \
   DEMIARCH_REF="${DEMIARCH_REF:-$DEMIARCH_DEFAULT_REF}" \
   DEMIARCH_VERSION="$(tr -d '\n' < "$REPOSITORY_DIRECTORY/core/VERSION")" \
@@ -900,6 +916,7 @@ if [[ $DEMIARCH_PROFILE != none ]]; then
     DEMIARCH_USER="$DEMIARCH_USER" \
     DEMIARCH_KEYMAP="$DEMIARCH_KEYMAP" \
     DEMIARCH_PROFILE="$DEMIARCH_PROFILE" \
+    DEMIARCH_SKIP_APPS="$DEMIARCH_SKIP_APPS" \
     DEMIARCH_ASSUME_YES=1 \
     /usr/local/bin/demiarch install --profile "$DEMIARCH_PROFILE" --yes
 fi

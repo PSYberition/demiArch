@@ -96,6 +96,23 @@ title bars with minimize, maximize, and close. It asks for your password
 once. Skip it and everything still works; you can build them any time with
 `~/.config/hypr/plugins.sh build`.
 
+### Default apps you can turn off
+
+Both desktops install these apps by default. The installer's "Which apps
+should come with the desktop?" page (right after the desktop choice) lists
+them with every one ticked; press Space to untick any you don't want.
+
+- **Brave Origin** (browser, Super+W). Vimium, Enhancer for YouTube and Dark
+  Reader are added to it by a browser policy.
+- **Grok Bot** (Super+G, starts at login).
+- **Thunar** (file manager, Super+E on the standard desktop, Super+D on the tiling one).
+
+Everything else the desktop needs (terminal, launcher, bar, notifications,
+lock screen, and so on) is always installed. The apps you turned off are
+remembered in `/etc/demiarch/state.conf` (`DEMIARCH_SKIP_APPS`), so
+`demiarch update` does not bring them back. To leave apps out without the
+pages, set `DEMIARCH_SKIP_APPS` (for example `DEMIARCH_SKIP_APPS=thunar`).
+
 ## After install
 
 `demiarch` is on your path. Run it with no arguments for a menu, or call a
@@ -277,7 +294,7 @@ greeter on tty2.
 Colors come from matugen. `~/.config/hypr/wallpaper.sh` picks a wallpaper
 from `~/Pictures/wallpapers`, falls back to the default in
 `core/desktops/shared/wallpapers/` (linked to
-`~/.config/hypr/wallpapers/demiarch-default.png`, so your own folder is
+`~/.config/hypr/wallpapers/demiarch-default.jpg`, so your own folder is
 never touched), or takes a picture of the screen, and the templates in
 `core/desktops/shared/matugen/` write Hyprland, kitty, Waybar, swaync, wofi,
 and hyprtoolkit colors. The Brave Origin toolbar color is a machine policy

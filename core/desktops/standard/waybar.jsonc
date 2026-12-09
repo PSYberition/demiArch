@@ -8,10 +8,10 @@
   "margin-bottom": 8,
   "modules-left": ["custom/start", "wlr/taskbar"],
   "modules-right": [
-    "tray", "pulseaudio", "network", "bluetooth", "custom/notifications", "clock", "custom/power"
+    "tray", "custom/updates", "pulseaudio", "network", "bluetooth", "custom/notifications", "clock", "custom/power"
   ],
   "custom/start": {
-    "format": "  Apps",
+    "format": "Apps",
     "tooltip-format": "All your programs (Super+Space)",
     "on-click": "~/.config/hypr/launcher.sh"
   },
@@ -67,6 +67,14 @@
   "clock": {
     "format": "{:%H:%M  %a %d %b}",
     "tooltip-format": "<tt>{calendar}</tt>"
+  },
+  "custom/updates": {
+    "exec": "~/.config/waybar/updates.sh show",
+    "return-type": "json",
+    "interval": 300,
+    "signal": 8,
+    "on-click": "~/.config/waybar/updates.sh update",
+    "on-click-right": "~/.config/waybar/updates.sh roadmap"
   },
   "custom/power": {
     "format": "⏻",

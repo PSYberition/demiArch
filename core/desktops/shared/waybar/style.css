@@ -31,6 +31,7 @@ tooltip {
 #bluetooth,
 #custom-notifications,
 #clock,
+#custom-updates,
 #custom-power,
 #window {
   padding: 0 10px;
@@ -40,9 +41,15 @@ tooltip {
   background: transparent;
 }
 
+/* The Apps button: the dA mark (mark.svg, in the button's text color, written by matugen)
+   on the left, then the word. */
 #custom-start {
   color: @surface;
-  background: linear-gradient(45deg, @primary, @tertiary);
+  padding: 0 14px 0 44px;
+  background-image: url("mark.svg"), linear-gradient(45deg, @primary, @tertiary);
+  background-repeat: no-repeat, no-repeat;
+  background-position: 14px center, 0 0;
+  background-size: auto, 100% 100%;
   font-weight: bold;
 }
 
@@ -59,6 +66,7 @@ tooltip {
 #network:hover,
 #bluetooth:hover,
 #custom-notifications:hover,
+#custom-updates:hover,
 #custom-power:hover {
   background: alpha(@tertiary, 0.18);
 }
@@ -79,4 +87,20 @@ tooltip {
   color: @tertiary;
   /* The same gap to the bar's right edge as above and below the button. */
   margin-right: 4px;
+}
+
+/* The Apps button keeps its mark and gradient on hover, the colors just swap. */
+#custom-start:hover {
+  background-image: url("mark.svg"), linear-gradient(45deg, @tertiary, @primary);
+  background-color: transparent;
+}
+
+/* The update counter: quiet when nothing waits, the accent color when something does. */
+#custom-updates {
+  color: @muted;
+}
+
+#custom-updates.pending {
+  color: @tertiary;
+  font-weight: bold;
 }

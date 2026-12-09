@@ -6,8 +6,8 @@
 #   screensaver.sh start   one kitty per screen (does nothing if one is already up)
 #   screensaver.sh run     what each kitty runs: random tte effects until there is input
 #
-# The logo is ~/.config/hypr/screensaver.txt (screensaver-small.txt on small screens). It fades from the wallpaper's primary color
-# (matugen) into the Demiarch cyan.
+# The logo is the dA mark, ~/.config/hypr/screensaver.txt (screensaver-small.txt on small
+# screens). It fades from the wallpaper's primary color (matugen) into the Demiarch cyan.
 set -uo pipefail
 
 class=demiarch-screensaver
@@ -53,8 +53,8 @@ run() {
   local a b effect file=$logo
   a=$(color m_primary b9a8f7) b=4fd8ff   # lavender from the wallpaper colors into Demiarch cyan
   trap stop INT TERM HUP QUIT
-  # The large logo is 90x22; a very small or very scaled screen gets the 60x14 one.
-  (( $(tput cols) < 92 || $(tput lines) < 26 )) && [[ -f $small ]] && file=$small
+  # The large logo is 43x24; a very small or very scaled screen gets the 22x12 one.
+  (( $(tput cols) < 46 || $(tput lines) < 26 )) && [[ -f $small ]] && file=$small
   hyprctl eval 'hl.config({ cursor = { invisible = true } })' >/dev/null 2>&1
   printf '\e[?25l'
   while true; do
