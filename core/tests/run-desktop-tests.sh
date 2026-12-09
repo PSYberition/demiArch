@@ -102,8 +102,11 @@ modes_differ() {
 }
 
 # Games, Steam, dialogs and Picture-in-Picture have rules both desktops share.
-# Kitty is special on the standard desktop: remembered sizes would open it huge.
+# Kitty is special on the standard desktop: remembered sizes would open it huge. Kitty also
+# remembers its own size and maximized state (remember_window_size, on by default); the
+# matugen kitty template, which kitty.conf includes, turns that off.
 kitty_does_not_remember_size() {
+  grep -Eq '^remember_window_size[[:space:]]+no$' "$repo/desktops/shared/matugen/templates/kitty.conf" || return 1
   local rules=$repo/desktops/shared/hypr/rules.lua
   grep -q 'persistent_size = true' "$repo/desktops/standard/mode.lua" || return 1
   ! grep -q 'persistent_size' "$repo/desktops/tiling/mode.lua" || return 1

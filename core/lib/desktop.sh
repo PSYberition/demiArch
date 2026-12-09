@@ -429,6 +429,48 @@ desktop_install_hyprland() {
   desktop_apply "$profile"
   desktop_nvidia_modeset
   desktop_session_env
+  desktop_cursor_setup
+}
+
+# desktop_cursor_setup: the GoogleDot-Black cursor theme (ful1e5/Google_Cursor, GPL-3.0) in
+# the account's ~/.local/share/icons, on both desktops. visuals.lua and autostart.lua use it
+# when it is there and Adwaita until then. It is the official prebuilt release, checked
+# against a pinned SHA-256, not the AUR package (which builds it with python-clickgen from
+# the AUR). Runs on every converge, and does nothing once the theme is in place. A failed
+# download is a warning, never a failed install.
+desktop_cursor_setup() {
+  local home icons theme url sha tmp
+  home=$(config_home)
+  icons=$home/.local/share/icons
+  theme=$icons/GoogleDot-Black
+  url=https://github.com/ful1e5/Google_Cursor/releases/download/v2.0.0/GoogleDot-Black.tar.gz
+  sha=f9d84dccabfac08626a1a48cdbc4af909154988f3d66d39013a844fcafbd00e3
+  [[ -f $theme/index.theme && -e $theme/cursors/left_ptr ]] && return 0
+  if [[ -n ${DEMIARCH_DRY_RUN:-} ]]; then echo "would download the GoogleDot-Black cursor theme to $theme"; return 0; fi
+  if [[ -n ${DEMIARCH_SKIP_PACKAGES:-} ]]; then return 0; fi
+  tmp=$(mktemp -d)
+  if ! curl -fsSL --proto '=https' --tlsv1.2 --max-time 120 --retry 3 --retry-delay 2 -o "$tmp/cursor.tar.gz" "$url"; then
+    warn "could not download the GoogleDot-Black cursor theme; the cursor stays Adwaita until demiarch converge tries again"
+    rm -rf "$tmp"
+    return 0
+  fi
+  if [[ $(sha256sum "$tmp/cursor.tar.gz" | awk '{ print $1 }') != "$sha" ]]; then
+    warn "the GoogleDot-Black cursor download does not match its pinned checksum; not installing it"
+    rm -rf "$tmp"
+    return 0
+  fi
+  ensure_user_dir "$icons"
+  # A half-unpacked theme from an earlier try is replaced.
+  rm -rf "$theme"
+  if tar -xzf "$tmp/cursor.tar.gz" -C "$icons" && [[ -f $theme/index.theme ]]; then
+    [[ $EUID -eq 0 ]] && chown -R "$(config_user):$(id -gn "$(config_user)")" "$theme"
+    echo "GoogleDot-Black cursor theme installed in $theme"
+  else
+    rm -rf "$theme"
+    warn "could not unpack the GoogleDot-Black cursor theme; the cursor stays Adwaita"
+  fi
+  rm -rf "$tmp"
+  return 0
 }
 
 # desktop_ly_setup: a TUI login that offers the Hyprland session.

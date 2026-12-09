@@ -77,4 +77,6 @@ tooltip {
 
 #custom-power {
   color: @tertiary;
+  /* The same gap to the bar's right edge as above and below the button. */
+  margin-right: 4px;
 }

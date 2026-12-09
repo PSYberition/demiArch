@@ -8,6 +8,12 @@ hl.config({
   dwindle = { preserve_split = true },
   -- New windows get the focus, like on Windows.
   misc = { focus_on_activate = true },
+  -- Click to focus, like Windows: moving the mouse over a window does not activate it, but
+  -- the window under the pointer still gets the scroll wheel.
+  input = { follow_mouse = 2 },
+  -- Only the mouse moves the cursor: focusing a window from the taskbar, Alt+Tab or a key
+  -- never warps it there.
+  cursor = { no_warps = true },
 })
 
 -- Every window floats, centred, at a comfortable size it remembers per app. Dialogs,
@@ -29,7 +35,7 @@ hl.bind("ALT + SHIFT + Tab", function()
   hl.dispatch(hl.dsp.window.cycle_next({ next = false }))
   hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top" }))
 end)
-hl.bind("SUPER + R", hl.dsp.exec_cmd("wofi --show drun"))
+hl.bind("SUPER + R", hl.dsp.exec_cmd(home .. "/.config/hypr/launcher.sh"))
 hl.bind("SUPER + E", hl.dsp.exec_cmd("thunar"))
 hl.bind("SUPER + L", hl.dsp.exec_cmd("loginctl lock-session"))
 hl.bind("SUPER + D", hl.dsp.workspace.toggle_special("minimized"))

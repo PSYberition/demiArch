@@ -8,3 +8,4 @@ image_size=28
 insensitive=true
 no_actions=true
 gtk_dark=true
+single_click=true

@@ -20,7 +20,7 @@ hl.window_rule({ name = "tiling-no-maximize", match = { class = ".*" }, suppress
 
 -- Apps
 hl.bind("SUPER + D", hl.dsp.exec_cmd("thunar"))
-hl.bind("SUPER + R", hl.dsp.exec_cmd("wofi --show drun"))
+hl.bind("SUPER + R", hl.dsp.exec_cmd((os.getenv("HOME") or "") .. "/.config/hypr/launcher.sh"))
 
 -- Windows
 hl.bind("SUPER + E", hl.dsp.window.float({ action = "toggle" }))

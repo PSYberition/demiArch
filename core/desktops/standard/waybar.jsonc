@@ -13,7 +13,7 @@
   "custom/start": {
     "format": "  Apps",
     "tooltip-format": "All your programs (Super+Space)",
-    "on-click": "wofi --show drun"
+    "on-click": "~/.config/hypr/launcher.sh"
   },
   "wlr/taskbar": {
     "format": "{icon} {title:.24}",

@@ -6,7 +6,7 @@ local hypr = home .. "/.config/hypr/"
 local term = "kitty"
 
 -- Apps (berition's keys, mapped to the apps Demiarch installs)
-hl.bind("SUPER + SPACE", hl.dsp.exec_cmd("wofi --show drun"))
+hl.bind("SUPER + SPACE", hl.dsp.exec_cmd(hypr .. "launcher.sh"))
 hl.bind("SUPER + T", hl.dsp.exec_cmd(term))
 hl.bind("SUPER + Return", hl.dsp.exec_cmd(term))
 hl.bind("SUPER + W", hl.dsp.exec_cmd("brave-origin --new-window"))

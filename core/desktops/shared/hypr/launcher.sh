@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# The app drawer (wofi): Super+Space, Super+R and the bar's Apps button. It is a toggle: when
+# the drawer is open, the same key or button closes it, so drawers never stack. A power menu
+# that is open is replaced by the drawer. The lock never waits: a press while another toggle
+# is still deciding does nothing.
+#
+#   launcher.sh          open the drawer, or close it when it is open
+#   launcher.sh running ARGS
+#                        exit 0 when a wofi of this account started with ARGS is open
+#                        (power.sh uses this)
+set -uo pipefail
+
+uid=$(id -u)
+
+# running_wofi [ARGS]: a wofi of this account is open; with ARGS, only one whose command line
+# contains ARGS ("--show drun" is the drawer, "--dmenu --prompt Power" the power menu).
+running_wofi() {
+  local pid cmd
+  for pid in $(pgrep -u "$uid" -x wofi); do
+    cmd=$(tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null) || continue
+    [[ -z ${1:-} || " $cmd " == *" $1 "* ]] && return 0
+  done
+  return 1
+}
+
+if [[ ${1:-} == running ]]; then
+  shift
+  running_wofi "$*"
+  exit
+fi
+
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/demiarch-launcher.$uid.lock"
+flock -n 9 || exit 0
+
+if running_wofi "--show drun"; then
+  pkill -u "$uid" -x wofi 2>/dev/null
+  exit 0
+fi
+
+# Another wofi (the power menu) is open: close it first.
+pkill -u "$uid" -x wofi 2>/dev/null
+exec 9>&-
+exec wofi --show drun
