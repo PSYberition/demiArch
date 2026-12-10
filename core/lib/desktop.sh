@@ -766,7 +766,7 @@ desktop_colors_setup() {
     if [[ -n ${DEMIARCH_DRY_RUN:-} ]]; then echo "would write $dst"
     else
       ensure_user_dir "$(dirname "$dst")"
-      printf '# kitty settings. The colors follow the wallpaper (matugen writes matugen.conf).\ninclude matugen.conf\n' > "$dst"
+      printf '# kitty settings. The colors follow the wallpaper (matugen writes matugen.conf).\nfont_family Maple Mono NF\ninclude matugen.conf\n' > "$dst"
       [[ $EUID -eq 0 ]] && chown "$user:$(id -gn "$user")" "$dst"
     fi
   elif ! grep -q 'include[[:space:]]\+matugen.conf' "$dst"; then

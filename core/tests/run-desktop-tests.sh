@@ -268,6 +268,25 @@ power_menu_is_rofi() {
   ! grep -rqw wofi "$repo/desktops/shared/hypr"
 }
 
+# Fonts: Maple Mono NF is the monospace font everywhere (from the vetted AUR list), fontconfig names
+# the standard font of each CJK language and emoji, and no old mono font or Cartograph is left.
+fonts_are_maple_with_standards() {
+  local conf=$repo/desktops/shared/fontconfig/60-demiarch-fonts.conf v
+  [[ $(module_get fonts aur) == maplemono-nf ]] || return 1
+  [[ $(module_get fonts links) == *"desktops/shared/fontconfig/60-demiarch-fonts.conf:~/.config/fontconfig/conf.d/60-demiarch-fonts.conf"* ]] || return 1
+  [[ -f $conf && $(aur_vetted_maintainer maplemono-nf) == Cyberczy ]] || return 1
+  grep -q '<family>Maple Mono NF</family>' "$conf" || return 1
+  for v in ja:JP ko:KR zh-cn:SC zh-tw:TC zh-hk:HK; do
+    grep -A3 "<string>${v%%:*}</string></test>" "$conf" | grep -q "<string>Noto Sans CJK ${v##*:}</string>" || return 1
+  done
+  grep -q 'Noto Color Emoji' "$conf" && grep -q 'Noto Serif CJK JP' "$conf" && grep -q 'Noto Sans Arabic' "$conf" || return 1
+  [[ $(module_get fonts repo) == *noto-fonts-cjk* && $(module_get fonts repo) == *noto-fonts-emoji* ]] || return 1
+  grep -q '^font-family = Maple Mono NF$' "$repo/desktops/shared/ghostty/demiarch.conf" || return 1
+  grep -q 'Maple Mono NF' "$repo/desktops/shared/waybar/style.css" || return 1
+  grep -q 'Maple Mono NF' "$repo/desktops/shared/rofi/theme.rasi" || return 1
+  ! grep -rIqi 'cartograph\|jetbrains' "$repo/desktops" "$repo/packages" "$repo/lib" "$repo/tools"
+}
+
 # demiarch-btop restarts btop when the colors change and ends when btop is quit.
 btop_wrapper_restarts() {
   local bin=$work/btop-bin rt=$work/btop-rt pid i
@@ -1006,6 +1025,7 @@ check "Vesktop's theme file is refreshed once per release, old one kept as .bak"
 check "demiArch never sets GTK_THEME" no_gtk_theme_env
 check "the GTK folders exist for matugen's gtk.css, with named colors and variables" gtk_folders_made
 check "the power menu is a rofi dmenu and runs the chosen action" power_menu_is_rofi
+check "Maple Mono NF is the monospace font, with each script's standard font in fontconfig" fonts_are_maple_with_standards
 check "demiarch-btop restarts btop for new colors and ends when btop quits" btop_wrapper_restarts
 check "Spicetify is pinned with its update check off" spicetify_pinned
 check "Millennium and Material-Theme are pinned, with Millennium's updaters off" steam_millennium_pinned
