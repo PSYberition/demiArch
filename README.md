@@ -259,6 +259,8 @@ Built tools:
   current wallpaper so every app's colors are regenerated. `--dry-run`,
   `--skip-packages` and `--skip-configs` work as in converge. So `demiarch
   update` is "fetch the latest release, upgrade the system, then rebuild".
+  `demiarch update rebuild` does the same thing, with the rebuild asked for
+  by name.
 - `demiarch converge` — make this machine match its toolbox. It installs
   any new packages the desktop's modules list (official, plus vetted
   AUR), enables services, relinks desktop config, and rewrites the system files demiArch

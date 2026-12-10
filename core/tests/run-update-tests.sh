@@ -466,7 +466,19 @@ update_ends_with_a_rebuild() {
 }
 
 check "rebuild: installs from saved choices, restores backed-up files, re-themes, downloads nothing" rebuild_restores_and_rethemes
+# "demiarch update rebuild": update then rebuild, and the rebuild runs even if --no-rebuild is given.
+update_rebuild_subcommand() {
+  fresh_machine; saved_state standard
+  update rebuild --no-sync --no-pacman || { cat "$FAKE/out"; return 1; }
+  out_has 'Rebuild' && grep -qx steam "$FAKE/installed" && grep -q '^matugen image' "$FAKE/calls" || return 1
+  fresh_machine; saved_state standard
+  update rebuild --no-sync --no-pacman --no-rebuild || return 1
+  out_has 'Rebuild' || return 1
+  run update --help && out_has "demiarch update rebuild"
+}
+
 check "update: ends with a rebuild" update_ends_with_a_rebuild
+check "update rebuild: update then rebuild, even with --no-rebuild" update_rebuild_subcommand
 check "converge: a dry run says what it would do and changes nothing" converge_dry_run_changes_nothing
 check "converge: installs packages, links config, writes ly and the state" converge_brings_machine_in_line
 check "converge: a second run changes nothing" converge_second_run_is_quiet

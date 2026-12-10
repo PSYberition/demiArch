@@ -4,6 +4,7 @@
 # order: 50
 # ──────────────────────────────────────────────────────────────────────────────────────────────
 #   demiarch update               fetch the latest release, upgrade the system, then rebuild
+#   demiarch update rebuild       the same: fetch, upgrade, then rebuild (said explicitly)
 #   demiarch update --dry-run     say what each step would do, change nothing
 #   demiarch update --yes         let pacman upgrade without asking
 #   demiarch update --ref REF     follow this branch or tag for this run (default: main, or
@@ -301,7 +302,7 @@ starts the new one")
 main() {
   local -a args=("$@")
   local url=${DEMIARCH_REPO_URL:-} ref=${DEMIARCH_REF:-} sync=1 pacman_step=1 converge=1
-  local sync_only=''
+  local sync_only='' rebuild_word=''
   YES='' FORCE='' SHA256='' NEW_COMMIT='' SYNC_TARGET=''
   while (( $# )); do
     case $1 in
@@ -316,10 +317,16 @@ main() {
       --no-converge|--no-rebuild) converge=0 ;;
       --force)          FORCE=1 ;;
       -h|--help)        usage; return 0 ;;
+      rebuild)          rebuild_word=1 ;;
       *)                warn "unknown option $1"; usage >&2; return 1 ;;
     esac
     shift
   done
+  if [[ -n $rebuild_word ]]; then
+    # "demiarch update rebuild" asks for the rebuild by name, so it runs even with --no-rebuild.
+    (( converge )) || info "--no-rebuild ignored: 'update rebuild' asks for the rebuild"
+    converge=1
+  fi
   [[ -n $url ]] || url=$(state_repo_url)
   [[ -n $ref ]] || ref=$(state_ref)
   [[ $ref =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ ]] || die "$ref is not a branch, tag or commit"
