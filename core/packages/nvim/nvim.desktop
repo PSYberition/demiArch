@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Neovim
+GenericName=Text Editor
+Comment=Edit text files
+Icon=nvim
+Exec=ghostty --title=Neovim -e nvim %F
+Terminal=false
+Categories=Utility;TextEditor;
+Keywords=Text;editor;
+MimeType=text/plain;text/markdown;text/x-shellscript;text/x-python;text/x-lua;application/x-shellscript;
+StartupNotify=false

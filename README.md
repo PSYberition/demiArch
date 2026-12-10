@@ -106,6 +106,16 @@ them with every one ticked; press Space to untick any you don't want.
   Reader are added to it by a browser policy.
 - **Grok Bot** (Super+G, starts at login).
 - **Thunar** (file manager, Super+E on the standard desktop, Super+D on the tiling one).
+- **btop** (system monitor), in the wallpaper colors. The launcher opens it
+  through `demiarch-btop`, which restarts it when the colors change.
+- **Neovim**, with PSY's berition config (lazy.nvim, base16 colors from the
+  wallpaper). It is copied to `~/.config/nvim` only when you have none; the first
+  start fetches the plugins.
+- **Spotify** (`spotify-launcher`), themed by Spicetify in the wallpaper colors.
+  Spicetify is pinned per Demiarch release with its own update check off; the
+  theme goes on from Spotify's second start (the first one downloads Spotify).
+- **Vesktop** (Discord), with berition's midnight-discord theme in the
+  wallpaper colors, from the vetted `vesktop-bin`.
 
 Everything else the desktop needs (terminal, launcher, bar, notifications,
 lock screen, and so on) is always installed. The apps you turned off are

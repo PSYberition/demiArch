@@ -8,7 +8,8 @@
 #
 #   DEMIARCH_PROFILE="standard"        the desktop: standard, tiling or none
 #   DEMIARCH_USER="alex"               the account that receives the desktop config
-#   DEMIARCH_SKIP_APPS="thunar"        default apps turned off (brave-origin grok-bot thunar); none by default
+#   DEMIARCH_SKIP_APPS="thunar"        default apps turned off (brave-origin grok-bot thunar btop nvim
+#                                      spotify vesktop); none by default
 #   DEMIARCH_REPO_URL="https://github.com/PSYberition/Demiarch"
 #   DEMIARCH_REF="main"                the branch or tag demiarch update follows
 #   DEMIARCH_VERSION="0.1.6"           the toolbox version now in place

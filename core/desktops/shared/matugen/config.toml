@@ -48,6 +48,28 @@ post_hook = 'swaync-client -rs >/dev/null 2>&1 || true'
 input_path = './templates/wofi.css'
 output_path = '~/.config/wofi/colors.css'
 
+# The default apps, with berition's templates. A template for an app that is turned off only
+# writes a file nobody reads. btop and Spotify read their theme at start, so their hooks
+# restart btop (demiarch-btop) and refresh the Spicetify theme; Neovim reloads on SIGUSR1.
+[templates.btop]
+input_path = './templates/btop.theme'
+output_path = '~/.config/btop/themes/matugen.theme'
+post_hook = 'demiarch-btop reload >/dev/null 2>&1 || true'
+
+[templates.neovim]
+input_path = './templates/neovim.lua'
+output_path = '~/.local/state/nvim/matugen-theme.lua'
+post_hook = 'pkill -USR1 -x nvim || true'
+
+[templates.spicetify]
+input_path = './templates/spicetify.ini'
+output_path = '~/.config/spicetify/Themes/Demiarch/color.ini'
+post_hook = 'demiarch-spotify colors >/dev/null 2>&1 || true'
+
+[templates.vesktop]
+input_path = './templates/vesktop.css'
+output_path = '~/.config/vesktop/themes/midnight-discord.css'
+
 # Brave Origin takes its toolbar color from a machine policy in /etc/brave/policies/managed,
 # the way Omarchy and berition do it. matugen writes the color here, and wallpaper.sh hands
 # it to the one root helper allowed to write that policy (see demiarch-browser-color).

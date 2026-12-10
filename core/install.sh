@@ -48,7 +48,8 @@
 #                   keyboard-driven tiling desktop (native is its old name). none stops after
 #                   the base system. A dry run uses standard when this is unset, and says so.
 # DEMIARCH_SKIP_APPS
-#                   default apps to leave out, by module name: brave-origin, grok-bot, thunar
+#                   default apps to leave out, by module name: brave-origin, grok-bot, thunar,
+#                   btop, nvim, spotify, vesktop
 #                   (words or commas). Every default app is installed unless it is named here.
 #                   The guided pages ask this on the "apps" page. Kept in state.conf, so
 #                   demiarch update does not bring them back.

@@ -38,3 +38,131 @@ CFG
   fi
   return 0
 }
+
+# apps_first_copy SOURCE DEST: copy a file from the toolbox into the account, only when there is
+# none yet (the first colors, before matugen has run, are berition's palette).
+apps_first_copy() {
+  apps_write_once "$2" "${3:-644}" < "$1"
+}
+
+# apps_install_pinned NAME VERSION URL SHA256 DEST [SUBDIR]: put one pinned release tarball in
+# the root-owned folder DEST, checked against its SHA-256, unless DEST already has that version
+# (DEST/.demiarch-version). SUBDIR is the folder inside the tarball to use (default: all of it).
+# Nothing here ever updates on its own: a new version is a new pin in a Demiarch release, which
+# demiarch update brings and converge installs. A failed download is a warning, never a failed
+# install, and leaves the old version in place.
+apps_install_pinned() {
+  local name=$1 version=$2 url=$3 sha=$4 dest=$5 sub=${6:-} tmp
+  if [[ -f $dest/.demiarch-version && $(< "$dest/.demiarch-version") == "$version" ]]; then
+    return 0
+  fi
+  if [[ -n ${DEMIARCH_DRY_RUN:-} ]]; then echo "would install $name $version (pinned) in $dest"; return 0; fi
+  [[ -z ${DEMIARCH_SKIP_PACKAGES:-} ]] || return 0
+  tmp=$(mktemp -d)
+  if ! curl -fsSL --proto '=https' --tlsv1.2 --max-time 300 --retry 3 --retry-delay 2 -o "$tmp/pkg.tar.gz" "$url"; then
+    warn "could not download $name $version; demiarch converge tries again"
+    rm -rf "$tmp"; return 0
+  fi
+  if [[ $(sha256sum "$tmp/pkg.tar.gz" | awk '{ print $1 }') != "$sha" ]]; then
+    warn "the $name $version download does not match its pinned checksum; not installing it"
+    rm -rf "$tmp"; return 0
+  fi
+  mkdir "$tmp/x"
+  if ! tar -xzf "$tmp/pkg.tar.gz" -C "$tmp/x" --no-same-owner || [[ ! -d $tmp/x/$sub ]]; then
+    warn "could not unpack $name $version"
+    rm -rf "$tmp"; return 0
+  fi
+  printf '%s\n' "$version" > "$tmp/x/$sub/.demiarch-version"
+  as_root install -d "$(dirname "$dest")"
+  as_root rm -rf "$dest.new"
+  as_root cp -r "$tmp/x/$sub" "$dest.new"
+  as_root chown -R root:root "$dest.new" 2>/dev/null || true
+  as_root chmod -R u=rwX,go=rX "$dest.new"
+  as_root rm -rf "$dest"
+  as_root mv "$dest.new" "$dest"
+  rm -rf "$tmp"
+  echo "$name $version installed in $dest"
+}
+
+# ────────────────────────────────────────────────────────────────────────────────────── btop ──
+# desktop_btop_setup: the restart wrapper (berition's ~/.script one), the first theme, and a
+# btop.conf that uses it when the account has none.
+desktop_btop_setup() {
+  local home
+  home=$(config_home)
+  managed_file "$DEMIARCH_ROOT/packages/btop/demiarch-btop" "$DEMIARCH_DESTDIR/usr/local/bin/demiarch-btop" 755
+  apps_first_copy "$DEMIARCH_ROOT/desktops/shared/btop/themes/matugen.theme" "$home/.config/btop/themes/matugen.theme"
+  apps_write_once "$home/.config/btop/btop.conf" 644 <<'CFG'
+#? Config file for btop. Demiarch wrote this first copy; btop keeps it up to date from here.
+color_theme = "matugen"
+theme_background = True
+truecolor = True
+CFG
+  return 0
+}
+
+# ────────────────────────────────────────────────────────────────────────────────────── nvim ──
+# desktop_nvim_setup: PSY's berition Neovim config, when the account has no ~/.config/nvim.
+desktop_nvim_setup() {
+  local home dst user
+  home=$(config_home)
+  dst=$home/.config/nvim
+  apps_first_copy "$DEMIARCH_ROOT/packages/nvim/matugen-theme.lua" "$home/.local/state/nvim/matugen-theme.lua"
+  [[ -e $dst || -L $dst ]] && return 0
+  if [[ -n ${DEMIARCH_DRY_RUN:-} ]]; then echo "would copy berition's Neovim config to $dst"; return 0; fi
+  ensure_user_dir "$home/.config"
+  cp -r "$DEMIARCH_ROOT/packages/nvim/config" "$dst"
+  chmod -R u+w "$dst"
+  if [[ $EUID -eq 0 ]]; then user=$(config_user); chown -R "$user:$(id -gn "$user")" "$dst"; fi
+  echo "copied berition's Neovim config to $dst"
+}
+
+# ─────────────────────────────────────────────────────────────────────────────────── spotify ──
+# Spicetify, pinned for this Demiarch release (see packages/spotify.conf). Tested with
+# spotify-launcher 0.6.7.
+DEMIARCH_SPICETIFY_VERSION=2.46.7
+DEMIARCH_SPICETIFY_SHA256=be73b8c82c445f0d5425ef6044d5d46330fb7a3413d81031225c71bba55bb3e2
+
+# desktop_spotify_setup: the pinned Spicetify, demiarch-spotify (what the launcher opens) and the
+# first theme colors. The theme itself goes on at Spotify's next start (demiarch-spotify).
+desktop_spotify_setup() {
+  local home dest=$DEMIARCH_DESTDIR/usr/local/lib/demiarch-spicetify v=$DEMIARCH_SPICETIFY_VERSION
+  home=$(config_home)
+  apps_install_pinned Spicetify "$v" \
+    "https://github.com/spicetify/cli/releases/download/v$v/spicetify-$v-linux-amd64.tar.gz" \
+    "$DEMIARCH_SPICETIFY_SHA256" "$dest"
+  if [[ -z ${DEMIARCH_DRY_RUN:-} && -x $dest/spicetify ]]; then
+    as_root install -d "$DEMIARCH_DESTDIR/usr/local/bin"
+    as_root ln -sfn /usr/local/lib/demiarch-spicetify/spicetify "$DEMIARCH_DESTDIR/usr/local/bin/spicetify"
+  fi
+  managed_file "$DEMIARCH_ROOT/packages/spotify/demiarch-spotify" "$DEMIARCH_DESTDIR/usr/local/bin/demiarch-spotify" 755
+  apps_first_copy "$DEMIARCH_ROOT/desktops/shared/spicetify/Themes/Demiarch/color.ini" \
+    "$home/.config/spicetify/Themes/Demiarch/color.ini"
+  return 0
+}
+
+# ─────────────────────────────────────────────────────────────────────────────────── vesktop ──
+# desktop_vesktop_setup: berition's midnight-discord theme (its first colors), switched on once.
+# If you switch it off in Vesktop later, it stays off.
+desktop_vesktop_setup() {
+  local home settings marker tmp
+  home=$(config_home)
+  apps_first_copy "$DEMIARCH_ROOT/desktops/shared/vesktop/themes/midnight-discord.css" \
+    "$home/.config/vesktop/themes/midnight-discord.css"
+  settings=$home/.config/vesktop/settings/settings.json
+  marker=$home/.local/state/demiarch/vesktop-theme
+  [[ -e $marker ]] && return 0
+  if [[ -n ${DEMIARCH_DRY_RUN:-} ]]; then echo "would turn on the midnight-discord theme in Vesktop"; return 0; fi
+  if [[ -f $settings ]]; then
+    command -v jq >/dev/null || return 0
+    tmp=$(mktemp)
+    if jq '.enabledThemes = ((.enabledThemes // []) + ["midnight-discord.css"] | unique)' "$settings" > "$tmp"; then
+      cat "$tmp" > "$settings"
+    fi
+    rm -f "$tmp"
+  else
+    apps_write_once "$settings" 644 <<<'{"enabledThemes": ["midnight-discord.css"]}' >/dev/null
+  fi
+  apps_write_once "$marker" 644 <<<'midnight-discord.css turned on by Demiarch' >/dev/null
+  echo "Vesktop uses the midnight-discord theme"
+}

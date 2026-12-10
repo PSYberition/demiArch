@@ -583,6 +583,10 @@ WIZ_APPS=(
   "brave-origin|Brave Origin browser|With Vimium, Enhancer for YouTube and Dark Reader added"
   "grok-bot|Grok Bot|The assistant app; starts at login and opens with Super+G"
   "thunar|Thunar file manager|Opens with Super+E"
+  "btop|btop system monitor|In the wallpaper colors"
+  "nvim|Neovim|Set up like berition, in the wallpaper colors"
+  "spotify|Spotify|Themed by Spicetify in the wallpaper colors"
+  "vesktop|Vesktop (Discord)|With the midnight theme in the wallpaper colors"
 )
 
 # wiz_screen_apps: which default apps to install. All are ticked; Space turns one off. Not

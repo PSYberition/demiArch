@@ -218,7 +218,7 @@ desktop_profile_modules() { desktop_profile_get "$1" modules; }
 # DEMIARCH_SKIP_APPS (words or commas, from the installer's apps page or the environment, and
 # kept in /etc/demiarch/state.conf so demiarch update does not bring them back) names the ones
 # to leave out. All of them are on by default.
-DEMIARCH_OPTIONAL_APPS="brave-origin grok-bot thunar"
+DEMIARCH_OPTIONAL_APPS="brave-origin grok-bot thunar btop nvim spotify vesktop"
 
 # desktop_skipped_apps: the optional apps turned off, one word each (unknown names ignored).
 desktop_skipped_apps() {

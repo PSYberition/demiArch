@@ -166,6 +166,85 @@ ghostty_config_written_once() {
   grep -qx 'font-size = 13' "$home/.config/ghostty/config"
 }
 
+# The default apps a person can turn off: the installer's list and the apps page agree, and
+# each one is a module both desktops install.
+optional_apps_agree() {
+  local wizard app line apps=''
+  wizard=$(sed -n '/^WIZ_APPS=(/,/^)/p' "$repo/lib/wizard.sh")
+  while read -r line; do
+    [[ $line == '"'*'|'* ]] || continue
+    line=${line#\"}; apps+="${line%%|*} "
+  done <<< "$wizard"
+  [[ ${apps% } == "$DEMIARCH_OPTIONAL_APPS" ]] || return 1
+  for app in btop nvim spotify vesktop; do
+    [[ " $DEMIARCH_OPTIONAL_APPS " == *" $app "* ]] || return 1
+    [[ " $(desktop_profile_modules standard) " == *" $app "* ]] || return 1
+    [[ " $(desktop_profile_modules tiling) " == *" $app "* ]] || return 1
+  done
+  [[ " $(DEMIARCH_SKIP_APPS="spotify,vesktop" desktop_wanted_modules standard | tr '\n' ' ') " != *" spotify "* ]]
+}
+
+# Every matugen template in config.toml exists and is linked next to it.
+matugen_templates_linked() {
+  local name links
+  links=$(module_get matugen links)
+  for name in $(sed -n "s|^input_path = './templates/\(.*\)'$|\1|p" "$repo/desktops/shared/matugen/config.toml"); do
+    [[ -f $repo/desktops/shared/matugen/templates/$name ]] || return 1
+    [[ $links == *"templates/$name:~/.config/matugen/templates/$name"* ]] || return 1
+  done
+  grep -q "output_path = '~/.config/btop/themes/matugen.theme'" "$repo/desktops/shared/matugen/config.toml"
+}
+
+# Neovim: berition's config on a fresh account, never over a config of the person's own.
+nvim_config_copied_once() {
+  local home=$work/nvim-home
+  mkdir -p "$home"
+  ( HOME=$home USER=$(id -un) DEMIARCH_USER=$(id -un) desktop_nvim_setup >/dev/null ) || return 1
+  [[ -f $home/.config/nvim/init.lua && -f $home/.config/nvim/lazy-lock.json \
+    && -f $home/.local/state/nvim/matugen-theme.lua ]] || return 1
+  grep -q 'stdpath"state".."/matugen-theme.lua"' "$home/.config/nvim/lua/configs/matugen.lua" || return 1
+  rm -rf "$home/.config/nvim"; mkdir -p "$home/.config/nvim"; echo mine > "$home/.config/nvim/init.lua"
+  ( HOME=$home USER=$(id -un) DEMIARCH_USER=$(id -un) desktop_nvim_setup >/dev/null ) || return 1
+  [[ $(< "$home/.config/nvim/init.lua") == mine && ! -e $home/.config/nvim/lua ]]
+}
+
+# Vesktop: the midnight theme is turned on once, added to settings Vesktop already has.
+vesktop_theme_on_once() {
+  local home=$work/vesktop-home s
+  s=$home/.config/vesktop/settings/settings.json
+  mkdir -p "${s%/*}"
+  echo '{"enabledThemes": ["other.css"], "plugins": {}}' > "$s"
+  ( HOME=$home USER=$(id -un) DEMIARCH_USER=$(id -un) desktop_vesktop_setup >/dev/null ) || return 1
+  [[ $(jq -c '.enabledThemes' "$s") == '["midnight-discord.css","other.css"]' ]] || return 1
+  [[ -f $home/.config/vesktop/themes/midnight-discord.css ]] || return 1
+  echo '{"enabledThemes": []}' > "$s"   # switched off by the person: stays off
+  ( HOME=$home USER=$(id -un) DEMIARCH_USER=$(id -un) desktop_vesktop_setup >/dev/null ) || return 1
+  [[ $(jq -c '.enabledThemes' "$s") == '[]' ]] && grep -q '^vesktop-bin  Vendicated ' "$repo/packages/aur-vetted.list"
+}
+
+# demiarch-btop restarts btop when the colors change and ends when btop is quit.
+btop_wrapper_restarts() {
+  local bin=$work/btop-bin rt=$work/btop-rt pid i
+  mkdir -p "$bin" "$rt"
+  printf '#!/bin/bash\necho run >> %q/runs\nsleep 30 & trap "kill $! 2>/dev/null; exit 0" TERM\nwait\n' "$work" > "$bin/btop"
+  chmod +x "$bin/btop"
+  PATH=$bin:$PATH XDG_RUNTIME_DIR=$rt "$repo/packages/btop/demiarch-btop" & pid=$!
+  for i in $(seq 50); do [[ -s $work/runs ]] && break; sleep .1; done
+  PATH=$bin:$PATH XDG_RUNTIME_DIR=$rt "$repo/packages/btop/demiarch-btop" reload
+  for i in $(seq 50); do (( $(wc -l < "$work/runs") >= 2 )) && break; sleep .1; done
+  (( $(wc -l < "$work/runs") == 2 )) || { kill "$pid"; return 1; }
+  pkill -x -P "$pid" btop 2>/dev/null   # btop quit by hand (no reload asked): the wrapper ends
+  for i in $(seq 50); do kill -0 "$pid" 2>/dev/null || break; sleep .1; done
+  ! kill -0 "$pid" 2>/dev/null
+}
+
+# Spicetify is pinned: a version, a SHA-256, and its own update check off at every start.
+spicetify_pinned() {
+  [[ $DEMIARCH_SPICETIFY_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && $DEMIARCH_SPICETIFY_SHA256 =~ ^[0-9a-f]{64}$ ]] \
+    && grep -q 'check_spicetify_update 0' "$repo/packages/spotify/demiarch-spotify" \
+    && [[ $(module_get spotify repo) == *spotify-launcher* ]]
+}
+
 rules_cover_everyday_apps() {
   local rules=$repo/desktops/shared/hypr/rules.lua visuals=$repo/desktops/shared/hypr/visuals.lua
   grep -q 'steam_app_' "$rules" && grep -q 'gamescope' "$rules" && grep -q 'immediate = true' "$rules" \
@@ -615,6 +694,12 @@ check "rules cover games, Steam, dialogs, Picture-in-Picture and Xwayland" rules
 check "the terminal does not remember a huge size on the standard desktop" terminal_does_not_remember_size
 check "Ghostty is the terminal everywhere (binds, bar, screensaver, update button)" ghostty_is_the_terminal
 check "the Ghostty config is written once and then left alone" ghostty_config_written_once
+check "the default apps page and DEMIARCH_OPTIONAL_APPS agree, and both desktops install them" optional_apps_agree
+check "every matugen template is linked" matugen_templates_linked
+check "berition's Neovim config is copied once, never over your own" nvim_config_copied_once
+check "Vesktop's midnight theme is turned on once" vesktop_theme_on_once
+check "demiarch-btop restarts btop for new colors and ends when btop quits" btop_wrapper_restarts
+check "Spicetify is pinned with its update check off" spicetify_pinned
 check "nvidia hardware layer has the graphics environment and both monitors" machine_nvidia
 check "a virtual machine gets software rendering and no nvidia environment" machine_virtual
 check "a laptop hardware layer uses the keymap and reverses touchpad scrolling" machine_laptop_touchpad

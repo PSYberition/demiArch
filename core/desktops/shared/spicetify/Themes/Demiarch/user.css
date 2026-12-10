@@ -1,0 +1,6 @@
+/* The Demiarch Spicetify theme: Spotify's own layout in the wallpaper colors (color.ini, written
+   by matugen). This file is a link into the Demiarch toolbox. */
+.main-rootlist-rootlistDividerGradient,
+.main-entityHeader-backgroundColor,
+.main-actionBarBackground-background { background: var(--spice-main) !important; }
+.main-topBar-background { background-color: var(--spice-main) !important; }
