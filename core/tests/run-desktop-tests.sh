@@ -240,6 +240,21 @@ vesktop_theme_refreshed() {
   [[ $(< "$t") == "release two" && $(< "$t.bak") == "old theme" ]]
 }
 
+# demiArch never sets GTK_THEME: libadwaita ignores its colors when it is set.
+no_gtk_theme_env() {
+  ! grep -rIn 'GTK_THEME' "$repo/desktops" "$repo/lib" "$repo/tools" "$repo/bin" "$repo/packages" | grep -v '^[^:]*:[0-9]*:[[:space:]]*#'
+}
+
+# The GTK colors have somewhere to land: both GTK config folders exist after the colors setup.
+gtk_folders_made() {
+  local home=$work/gtk-home
+  mkdir -p "$home"
+  ( HOME=$home USER=$(id -un) DEMIARCH_USER=$(id -un) desktop_colors_setup >/dev/null ) || return 1
+  [[ -d $home/.config/gtk-4.0 && -d $home/.config/gtk-3.0 ]] || return 1
+  grep -q '^:root' "$repo/desktops/shared/matugen/templates/gtk.css" \
+    && grep -q 'define-color accent_bg_color' "$repo/desktops/shared/matugen/templates/gtk.css"
+}
+
 # demiarch-btop restarts btop when the colors change and ends when btop is quit.
 btop_wrapper_restarts() {
   local bin=$work/btop-bin rt=$work/btop-rt pid i
@@ -975,6 +990,8 @@ check "every matugen template is linked" matugen_templates_linked
 check "berition's Neovim config is copied once, never over your own" nvim_config_copied_once
 check "Vesktop's midnight theme is turned on once" vesktop_theme_on_once
 check "Vesktop's theme file is refreshed once per release, old one kept as .bak" vesktop_theme_refreshed
+check "demiArch never sets GTK_THEME" no_gtk_theme_env
+check "the GTK folders exist for matugen's gtk.css, with named colors and variables" gtk_folders_made
 check "demiarch-btop restarts btop for new colors and ends when btop quits" btop_wrapper_restarts
 check "Spicetify is pinned with its update check off" spicetify_pinned
 check "Millennium and Material-Theme are pinned, with Millennium's updaters off" steam_millennium_pinned

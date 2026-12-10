@@ -90,3 +90,13 @@ output_path = '~/.config/vesktop/themes/midnight-discord.css'
 input_path = './templates/brave.txt'
 output_path = '~/.local/state/demiarch/brave-color'
 post_hook = '"$HOME/.config/hypr/wallpaper.sh" browser'
+
+# GTK apps, GNOME Files (libadwaita/GTK4) and GTK3 apps. The same file goes to both folders;
+# matugen takes one output per template, so there are two entries.
+[templates.gtk4]
+input_path = './templates/gtk.css'
+output_path = '~/.config/gtk-4.0/gtk.css'
+
+[templates.gtk3]
+input_path = './templates/gtk.css'
+output_path = '~/.config/gtk-3.0/gtk.css'

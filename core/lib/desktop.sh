@@ -775,6 +775,9 @@ desktop_colors_setup() {
   if [[ -z ${DEMIARCH_DRY_RUN:-} ]]; then
     ensure_user_dir "${XDG_PICTURES_DIR:-$home/Pictures}/wallpapers"
     ensure_user_dir "$home/.local/state/demiarch"
+    # matugen writes the GTK colors here, and does not make the folders itself.
+    ensure_user_dir "$home/.config/gtk-4.0"
+    ensure_user_dir "$home/.config/gtk-3.0"
   fi
 }
 
