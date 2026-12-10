@@ -670,7 +670,7 @@ if [[ -n $DRY_RUN ]]; then
     || echo "  Initramfs: the kms hook is removed, so nouveau never loads ahead of \
 $HW_NVIDIA_DRIVER"
   echo "  Initramfs: the btrfs hook is added"
-  echo "  Bootloader: Limine, root=UUID=<new btrfs> rootflags=subvol=@ rw"
+  echo "  Bootloader: Limine, root=UUID=<new btrfs> rootflags=subvol=@ rw$(kernel_cmdline_extra)"
   echo "  Toolbox: core/ copied to /usr/local/lib/demiarch, demiarch linked into /usr/local/bin"
   echo "  Machine state: /etc/demiarch/state.conf (desktop $DEMIARCH_PROFILE, account \
 ${DEMIARCH_USER:-<asked>}, updates follow ${DEMIARCH_REF:-$DEMIARCH_DEFAULT_REF})"
@@ -855,6 +855,9 @@ chmod 644 /mnt/etc/demiarch/state.conf
 log "Installing the Limine bootloader"
 ROOT_UUID=$(blkid -s UUID -o value "$ROOT")
 MICROCODE_LINE=''
+# AMD processors: the IOMMU in passthrough mode, or the log fills with AMD-Vi
+# INVALID_DEVICE_REQUEST every few seconds on some boards. See kernel_cmdline_extra.
+KERNEL_EXTRA=$(kernel_cmdline_extra)
 [[ -n $HW_MICROCODE ]] && MICROCODE_LINE="    module_path: boot():/${HW_MICROCODE}.img"
 
 mkdir -p /mnt/boot/EFI/arch-limine /mnt/boot/EFI/BOOT
@@ -867,7 +870,7 @@ cp /mnt/usr/share/limine/BOOTX64.EFI /mnt/boot/EFI/BOOT/BOOTX64.EFI   # fallback
   echo "/Arch Linux"
   echo "    protocol: linux"
   echo "    path: boot():/vmlinuz-linux"
-  echo "    cmdline: root=UUID=$ROOT_UUID rootflags=subvol=@ rw"
+  echo "    cmdline: root=UUID=$ROOT_UUID rootflags=subvol=@ rw$KERNEL_EXTRA"
   [[ -n $MICROCODE_LINE ]] && echo "$MICROCODE_LINE"
   echo "    module_path: boot():/initramfs-linux.img"
 } > /mnt/boot/limine.conf
@@ -918,6 +921,7 @@ if [[ $DEMIARCH_PROFILE != none ]]; then
     DEMIARCH_KEYMAP="$DEMIARCH_KEYMAP" \
     DEMIARCH_PROFILE="$DEMIARCH_PROFILE" \
     DEMIARCH_SKIP_APPS="$DEMIARCH_SKIP_APPS" \
+    DEMIARCH_VIRT="$HW_VIRTUALIZATION" \
     DEMIARCH_ASSUME_YES=1 \
     /usr/local/bin/demiarch install --profile "$DEMIARCH_PROFILE" --yes
 fi

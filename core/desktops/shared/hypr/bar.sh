@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start, show, hide or toggle the Waybar bar. Super+B toggles it.
+# Start, show, hide or toggle the Waybar bar. Super+Shift+B toggles it.
 #
 #   bar.sh start    start the bar (hidden if ~/.config/hypr/bar.hide exists)
 #   bar.sh toggle   hide or show the bar, starting it if needed

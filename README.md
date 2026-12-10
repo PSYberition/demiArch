@@ -70,7 +70,7 @@ The installer offers three options:
   Bluetooth, notifications, clock, and power). Familiar if you have used
   Windows or a typical desktop Linux.
 - **Tiling desktop** — windows arranged side by side and driven from the
-  keyboard, with a bar along the top. Super+B hides or shows the bar.
+  keyboard, with a bar along the top. Super+Shift+B hides or shows the bar (Super+B opens Brave Origin).
 - **No desktop** — the base system only, with a text login.
 
 Both desktops include the Ghostty terminal, the Brave Origin browser, the Grok Bot

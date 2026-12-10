@@ -1,5 +1,5 @@
 -- Tiling desktop: PSY's Hyprland from berition. Centered master layout, vim-style focus,
--- arrows swap windows, Super+Ctrl+H/J/K/L resizes. The bar hides with Super+B.
+-- arrows swap windows, Super+Ctrl+H/J/K/L resizes. The bar hides with Super+Shift+B.
 
 hl.config({
   general = { layout = "master" },
@@ -46,5 +46,5 @@ hl.bind("SUPER + CTRL + K", hl.dsp.window.resize({ x = 0, y = -10, relative = tr
 hl.bind("SUPER + CTRL + L", hl.dsp.window.resize({ x = 10, y = 0, relative = true }), held)
 
 hl.on("hyprland.start", function()
-  hl.exec_cmd([[sh -c 'sleep 2; notify-send Demiarch "Super+Space opens apps. Super+B hides the bar. Super+/ shows the keys."']])
+  hl.exec_cmd([[sh -c 'sleep 2; notify-send Demiarch "Super+Space opens apps. Super+Shift+B hides the bar. Super+/ shows the keys."']])
 end)

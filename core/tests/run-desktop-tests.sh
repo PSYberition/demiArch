@@ -278,6 +278,77 @@ steam_hooked_from_second_start() {
   (( $(wc -l < "$work/steam-runs") == 2 ))
 }
 
+# Real graphics never get the virtual machine's software renderer, even when the virtualization
+# answer says "vm" (as it once did inside the installer's chroot on a real NVIDIA desktop).
+no_software_render_next_to_real_gpu() {
+  local file=$work/hw-vm-nvidia.lua
+  ( DEMIARCH_SYSROOT=$fixtures/nvidia-desktop/root DEMIARCH_VIRT=kvm DEMIARCH_KEYMAP=us \
+    desktop_machine_text > "$file" ) || return 1
+  ! grep -q 'LIBGL_ALWAYS_SOFTWARE\|WLR_NO_HARDWARE_CURSORS\|Virtual machine' "$file" || return 1
+  grep -q 'LIBVA_DRIVER_NAME' "$file" || return 1
+  ( DEMIARCH_SYSROOT=$fixtures/kvm-virtual-machine/root DEMIARCH_VIRT=kvm DEMIARCH_KEYMAP=us \
+    desktop_machine_text > "$work/hw-vm.lua" ) || return 1
+  grep -q 'LIBGL_ALWAYS_SOFTWARE' "$work/hw-vm.lua" \
+    && grep -q 'systemd-detect-virt --vm' "$repo/lib/hardware.sh" \
+    && grep -q 'DEMIARCH_VIRT="$HW_VIRTUALIZATION"' "$repo/install.sh"
+}
+
+# An old hardware layer with the VM lines on a real NVIDIA desktop loses them (after a backup).
+old_vm_block_dropped() {
+  local home=$work/vm-home file
+  file=$home/.config/hypr/hardware.lua
+  mkdir -p "${file%/*}"
+  printf -- '-- Hardware\nhl.env("LIBVA_DRIVER_NAME", "nvidia")\n\n-- Virtual machine: draw with the software renderer.\nhl.env("LIBGL_ALWAYS_SOFTWARE", "1")\nhl.env("WLR_NO_HARDWARE_CURSORS", "1")\n' > "$file"
+  ( HOME=$home USER=$(id -un) DEMIARCH_USER=$(id -un) DEMIARCH_SYSROOT=$fixtures/nvidia-desktop/root \
+    DEMIARCH_VIRT=none desktop_machine_drop_vm_block "$file" >/dev/null ) || return 1
+  ! grep -q 'LIBGL_ALWAYS_SOFTWARE\|Virtual machine' "$file" && grep -q 'LIBVA_DRIVER_NAME' "$file" \
+    && [[ -n $(find "$home/.local/state/demiarch/backups" -name 'hardware.lua.demiarch-tmp' 2>/dev/null) ]]
+}
+
+# Root steps in the tests: sudo and systemctl are stubs.
+root_stubs() {
+  mkdir -p "$work/stubs"
+  printf '#!/bin/sh\nexec "$@"\n' > "$work/stubs/sudo"
+  printf '#!/bin/sh\necho "systemctl $*" >> %q/systemctl.log\n[ "$1" = is-enabled ] && echo disabled\nexit 0\n' "$work" > "$work/stubs/systemctl"
+  chmod +x "$work/stubs/sudo" "$work/stubs/systemctl"
+}
+
+# NVIDIA: video memory kept over suspend, and the three sleep services on.
+nvidia_sleep_set_up() {
+  root_stubs
+  local dest=$work/nv-root
+  mkdir -p "$dest/usr/lib/modprobe.d"
+  ( PATH=$work/stubs:$PATH DEMIARCH_DESTDIR=$dest DEMIARCH_SYSROOT=$fixtures/nvidia-desktop/root \
+    DEMIARCH_VIRT=none desktop_nvidia_modeset >/dev/null && \
+    PATH=$work/stubs:$PATH DEMIARCH_SYSROOT=$fixtures/nvidia-desktop/root DEMIARCH_VIRT=none \
+    desktop_nvidia_sleep >/dev/null ) || return 1
+  grep -qx 'options nvidia NVreg_PreserveVideoMemoryAllocations=1 NVreg_TemporaryFilePath=/var/tmp' \
+    "$dest/etc/modprobe.d/nvidia-demiarch.conf" || return 1
+  local s; for s in nvidia-suspend nvidia-resume nvidia-hibernate; do
+    grep -qx "systemctl enable $s.service" "$work/systemctl.log" || return 1
+  done
+  # The driver package sets it already: not written twice.
+  rm -rf "$dest/etc"; echo 'options nvidia NVreg_PreserveVideoMemoryAllocations=1' > "$dest/usr/lib/modprobe.d/nvidia-sleep.conf"
+  ( PATH=$work/stubs:$PATH DEMIARCH_DESTDIR=$dest DEMIARCH_SYSROOT=$fixtures/nvidia-desktop/root \
+    DEMIARCH_VIRT=none desktop_nvidia_modeset >/dev/null ) || return 1
+  ! grep -q PreserveVideoMemory "$dest/etc/modprobe.d/nvidia-demiarch.conf"
+}
+
+# AMD processors: iommu=pt on the kernel line, at install and through converge, once.
+amd_iommu_pt() {
+  root_stubs
+  [[ $(HW_CPU_VENDOR=amd kernel_cmdline_extra) == ' iommu=pt' && -z $(HW_CPU_VENDOR=intel kernel_cmdline_extra) ]] || return 1
+  grep -q 'rootflags=subvol=@ rw$KERNEL_EXTRA' "$repo/install.sh" || return 1
+  local dest=$work/limine-root i
+  mkdir -p "$dest/boot"
+  printf 'timeout: 5\n\n/Arch Linux\n    protocol: linux\n    cmdline: root=UUID=x rootflags=subvol=@ rw\n' > "$dest/boot/limine.conf"
+  for i in 1 2; do
+    PATH=$work/stubs:$PATH DEMIARCH_ROOT=$repo DEMIARCH_DESTDIR=$dest DEMIARCH_SYSROOT=$fixtures/amd-desktop/root \
+      DEMIARCH_VIRT=none DEMIARCH_USER=$(id -un) HOME=$work/limine-home bash "$repo/converge.d/30-kernel-options.sh" >/dev/null || return 1
+  done
+  grep -qx '    cmdline: root=UUID=x rootflags=subvol=@ rw iommu=pt' "$dest/boot/limine.conf"
+}
+
 rules_cover_everyday_apps() {
   local rules=$repo/desktops/shared/hypr/rules.lua visuals=$repo/desktops/shared/hypr/visuals.lua
   grep -q 'steam_app_' "$rules" && grep -q 'gamescope' "$rules" && grep -q 'immediate = true' "$rules" \
@@ -341,11 +412,13 @@ waybar_replaces_hyprpanel() {
     || return 1
   grep -q 'bar.sh start' "$repo/desktops/shared/hypr/autostart.lua" \
     && grep -q '"swaync"' "$repo/desktops/shared/hypr/autostart.lua" \
-    && grep -q '"SUPER + B".*bar.sh toggle' "$repo/desktops/shared/hypr/binds.lua" \
+    && grep -q '"SUPER + SHIFT + B".*bar.sh toggle' "$repo/desktops/shared/hypr/binds.lua" \
+    && grep -q '"SUPER + B".*brave-origin' "$repo/desktops/shared/hypr/binds.lua" \
     && grep -q 'pkill -USR1' "$repo/desktops/shared/hypr/bar.sh" \
     && grep -q 'bar.hide' "$repo/desktops/shared/hypr/bar.sh" \
     && [[ -x $repo/desktops/shared/hypr/bar.sh && -x $repo/desktops/shared/hypr/power.sh ]] \
-    && grep -q 'Super + B' "$repo/desktops/tiling/cheatsheet.txt"
+    && grep -q 'Super + Shift + B  hide or show the bar' "$repo/desktops/tiling/cheatsheet.txt" \
+    && grep -q 'Super + Shift + B  hide or show the taskbar' "$repo/desktops/standard/cheatsheet.txt"
 }
 
 # The bar configs are valid JSON, and the standard one is a Windows-style taskbar.
@@ -735,6 +808,10 @@ check "demiarch-btop restarts btop for new colors and ends when btop quits" btop
 check "Spicetify is pinned with its update check off" spicetify_pinned
 check "Millennium and Material-Theme are pinned, with Millennium's updaters off" steam_millennium_pinned
 check "demiarch-steam hooks Millennium in from Steam's second start" steam_hooked_from_second_start
+check "real graphics never get the virtual machine's software renderer" no_software_render_next_to_real_gpu
+check "an old hardware layer loses the VM lines on a real NVIDIA desktop" old_vm_block_dropped
+check "NVIDIA keeps video memory over suspend, with the sleep services on" nvidia_sleep_set_up
+check "AMD processors get iommu=pt at install and through converge, once" amd_iommu_pt
 check "nvidia hardware layer has the graphics environment and both monitors" machine_nvidia
 check "a virtual machine gets software rendering and no nvidia environment" machine_virtual
 check "a laptop hardware layer uses the keymap and reverses touchpad scrolling" machine_laptop_touchpad

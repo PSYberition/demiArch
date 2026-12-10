@@ -4,7 +4,7 @@ The Windows key is called Super. Hold it, then tap the other key.
 
   Super + Space      open the list of programs (Super + R does the same)
   Super + T          terminal (Super + Enter too)
-  Super + W          web browser (Brave Origin)
+  Super + W          web browser (Brave Origin; Super + B too)
   Super + G          Grok Bot (it also starts at login, on workspace 3)
   Super + D          file manager
   Super + A          sound settings
@@ -23,7 +23,7 @@ The Windows key is called Super. Hold it, then tap the other key.
   Super + scroll     zoom in and out around the pointer
   Super + Alt + L    lock the screen
   Super + Escape     lock, log out, restart or shut down
-  Super + B          hide or show the bar
+  Super + Shift + B  hide or show the bar
   Print              screenshot (Super + Shift + S, Super + Alt + S): drag an area
   Super + Alt + B    next wallpaper from Pictures/wallpapers; the colors follow it
                      (empty folder: the Demiarch wallpaper)

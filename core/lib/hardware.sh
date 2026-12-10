@@ -106,11 +106,30 @@ hardware_detect_virtualization() {
   if [[ -n ${DEMIARCH_VIRT:-} ]]; then
     HW_VIRTUALIZATION=$DEMIARCH_VIRT
   elif hardware_on_real_root && command -v systemd-detect-virt >/dev/null; then
-    HW_VIRTUALIZATION=$(systemd-detect-virt 2>/dev/null || true)
+    # --vm: only a hypervisor counts. Without it systemd-detect-virt also names containers and
+    # chroots, and demiarch install runs in the installer's arch-chroot, which once gave a
+    # real NVIDIA desktop the virtual machine's software renderer.
+    HW_VIRTUALIZATION=$(systemd-detect-virt --vm 2>/dev/null || true)
   else
     HW_VIRTUALIZATION=none
   fi
   HW_VIRTUALIZATION=${HW_VIRTUALIZATION:-none}
+  return 0
+}
+
+# hardware_software_render: yes when Hyprland has to draw without a GPU: a virtual machine with
+# no real NVIDIA, AMD or Intel graphics passed through to it. Real graphics always win.
+hardware_software_render() {
+  [[ $HW_VIRTUALIZATION != none ]] || return 1
+  [[ " ${HW_GPU_VENDORS:-} " != *" nvidia "* && " ${HW_GPU_VENDORS:-} " != *" amd "* \
+    && " ${HW_GPU_VENDORS:-} " != *" intel "* ]]
+}
+
+# kernel_cmdline_extra: kernel options this computer needs, each with a leading space (or
+# nothing). AMD processors get iommu=pt: the IOMMU passes devices through instead of
+# translating them, which stops AMD-Vi INVALID_DEVICE_REQUEST messages every few seconds.
+kernel_cmdline_extra() {
+  [[ ${HW_CPU_VENDOR:-} == amd ]] && printf ' iommu=pt'
   return 0
 }
 

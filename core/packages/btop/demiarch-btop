@@ -18,7 +18,7 @@ if [[ ${1:-} == reload ]]; then
   exit 0
 fi
 
-mkdir -p -m 700 "$dir"
+mkdir -p "$dir" && chmod 700 "$dir"
 echo $$ > "$dir/$$.pid"
 trap 'rm -f "$dir/$$.pid" "$dir/$$.reload"' EXIT
 while true; do
