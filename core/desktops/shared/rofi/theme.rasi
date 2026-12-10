@@ -1,0 +1,70 @@
+/* demiArch launcher (rofi), after the old wofi look: 640x420 in the middle, a 3px border in
+   the wallpaper's primary color, rounded corners. The colors come from the wallpaper: matugen
+   writes colors.rasi next to this file; until it first runs, colors.rasi holds PSY's berition
+   palette.
+
+   It matches the Hyprland windows (visuals.lua): border_size = 3, a border in the active
+   border's colors (primary to tertiary, 45 degrees), and decoration rounding = 7. rofi borders
+   take one color, so the border is primary. */
+@import "~/.config/rofi/colors.rasi"
+
+* {
+  background-color: transparent;
+  text-color:       @text;
+  font:             "JetBrainsMono Nerd Font 11";
+}
+
+window {
+  width:            640px;
+  height:           420px;
+  location:         center;
+  background-color: @surface;
+  border:           3px;
+  border-color:     @primary;
+  border-radius:    7px;
+}
+
+mainbox {
+  padding:  4px 8px;
+  spacing:  6px;
+  children: [ inputbar, listview ];
+}
+
+inputbar {
+  margin:           10px 2px 0 2px;
+  padding:          8px 12px;
+  border-radius:    7px;
+  background-color: @container;
+  children:         [ entry ];
+}
+
+entry {
+  placeholder:       "Search for a program";
+  placeholder-color: @text;
+  cursor-color:      @text;
+}
+
+listview {
+  lines:        8;
+  spacing:      2px;
+  scrollbar:    false;
+  fixed-height: false;
+}
+
+element {
+  padding:       6px 10px;
+  border-radius: 7px;
+  spacing:       10px;
+}
+
+element selected {
+  background-color: @selected;
+}
+
+element-icon {
+  size: 28px;
+}
+
+element-text selected {
+  text-color: #ffffff;
+}

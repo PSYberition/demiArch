@@ -23,7 +23,7 @@
     "on-click": "activate",
     "on-click-middle": "close",
     "on-click-right": "minimize-raise",
-    "ignore-list": ["wofi"]
+    "ignore-list": ["wofi", "rofi"]
   },
   "tray": { "icon-size": 18, "spacing": 10 },
   "pulseaudio": {

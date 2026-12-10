@@ -12,10 +12,11 @@ exec 9>"${XDG_RUNTIME_DIR:-/tmp}/demiarch-launcher.$uid.lock"
 flock -n 9 || exit 0
 
 if "$here/launcher.sh" running "--dmenu --prompt Power"; then
-  pkill -u "$uid" -x wofi 2>/dev/null
+  pkill -u "$uid" -x 'rofi|wofi' 2>/dev/null
   exit 0
 fi
-pkill -u "$uid" -x wofi 2>/dev/null
+# An open app drawer (rofi) is replaced by the power menu.
+pkill -u "$uid" -x 'rofi|wofi' 2>/dev/null
 exec 9>&-
 
 choice=$(printf '%s\n' "Lock" "Log out" "Restart" "Shut down" "Sleep" \

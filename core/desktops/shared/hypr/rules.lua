@@ -149,7 +149,7 @@ hl.window_rule({
 })
 
 -- ── Layers (bar, launcher, notifications) ─────────────────────────────────────────────────
-hl.layer_rule({ name = "launcher-dim", match = { namespace = "^wofi$" }, dim_around = true, blur = true })
+hl.layer_rule({ name = "launcher-dim", match = { namespace = "^(wofi|rofi)$" }, dim_around = true, blur = true })
 hl.layer_rule({ name = "bar-blur", match = { namespace = "^waybar$" }, blur = true, ignore_alpha = 0.3 })
 hl.layer_rule({
   name = "notifications-blur",

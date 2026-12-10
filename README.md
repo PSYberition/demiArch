@@ -324,7 +324,7 @@ from `~/Pictures/wallpapers`, falls back to the default in
 `core/desktops/shared/wallpapers/` (linked to
 `~/.config/hypr/wallpapers/demiarch-default.jpg`, so your own folder is
 never touched), or takes a picture of the screen, and the templates in
-`core/desktops/shared/matugen/` write Hyprland, Ghostty, Waybar, swaync, wofi,
+`core/desktops/shared/matugen/` write Hyprland, Ghostty, Waybar, swaync, rofi, wofi,
 and hyprtoolkit colors. The Brave Origin toolbar color is a machine policy
 in `/etc/brave/policies/managed/color.json`, which an account cannot write.
 matugen writes the color to `~/.local/state/demiarch/brave-color`, and a

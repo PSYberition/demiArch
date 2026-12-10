@@ -668,6 +668,16 @@ wallpaper_colors() {
     grep -q '@import "colors.css"' "$repo/desktops/shared/$t/style.css" || return 1
     [[ -f $repo/desktops/shared/$t/colors.css ]] || return 1
   done
+  # The app drawer is rofi: its theme imports the colors matugen writes, it closes on a click
+  # outside, and one click opens an app. wofi stays for the power menu.
+  grep -q '@import "~/.config/rofi/colors.rasi"' "$repo/desktops/shared/rofi/theme.rasi" || return 1
+  [[ -f $repo/desktops/shared/rofi/colors.rasi ]] || return 1
+  grep -q 'click-to-exit: *true' "$repo/desktops/shared/rofi/config.rasi" || return 1
+  grep -q 'me-accept-entry: *"MousePrimary"' "$repo/desktops/shared/rofi/config.rasi" || return 1
+  for name in standard tiling; do
+    [[ " $(desktop_profile_modules "$name") " == *" rofi "* && " $(desktop_profile_modules "$name") " != *" wofi "* ]] || return 1
+  done
+  [[ $(module_get rofi repo) == *rofi* && $(module_get rofi repo) == *wofi* ]] || return 1
   grep -q 'wallpaper.sh start' "$repo/desktops/shared/hypr/autostart.lua" \
     && grep -q '"SUPER + ALT + B".*wallpaper.sh next' "$repo/desktops/shared/hypr/binds.lua" \
     && grep -q 'source-color-index 0' "$repo/desktops/shared/hypr/wallpaper.sh" \

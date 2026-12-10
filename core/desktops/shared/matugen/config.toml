@@ -44,9 +44,15 @@ input_path = './templates/swaync.css'
 output_path = '~/.config/swaync/colors.css'
 post_hook = 'swaync-client -rs >/dev/null 2>&1 || true'
 
+# The power menu (wofi).
 [templates.wofi]
 input_path = './templates/wofi.css'
 output_path = '~/.config/wofi/colors.css'
+
+# The app drawer (rofi).
+[templates.rofi]
+input_path = './templates/rofi.rasi'
+output_path = '~/.config/rofi/colors.rasi'
 
 # The default apps, with berition's templates. A template for an app that is turned off only
 # writes a file nobody reads. btop and Spotify read their theme at start, so their hooks
