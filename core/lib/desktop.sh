@@ -218,7 +218,7 @@ desktop_profile_modules() { desktop_profile_get "$1" modules; }
 # DEMIARCH_SKIP_APPS (words or commas, from the installer's apps page or the environment, and
 # kept in /etc/demiarch/state.conf so demiarch update does not bring them back) names the ones
 # to leave out. All of them are on by default.
-DEMIARCH_OPTIONAL_APPS="brave-origin grok-bot thunar btop nvim spotify vesktop steam"
+DEMIARCH_OPTIONAL_APPS="brave-origin grok-bot nautilus btop nvim spotify vesktop steam"
 
 # desktop_skipped_apps: the optional apps turned off, one word each (unknown names ignored).
 desktop_skipped_apps() {
@@ -226,6 +226,8 @@ desktop_skipped_apps() {
   if [[ -v DEMIARCH_SKIP_APPS ]]; then raw=$DEMIARCH_SKIP_APPS
   else raw=$(state_get DEMIARCH_SKIP_APPS 2>/dev/null || true); fi
   raw=${raw//,/ }
+  # The file manager used to be Thunar; an old choice to leave it out still counts.
+  raw=${raw//thunar/nautilus}
   for app in $raw; do
     [[ " $DEMIARCH_OPTIONAL_APPS " == *" $app "* && " ${out[*]:-} " != *" $app "* ]] && out+=("$app")
   done
@@ -706,6 +708,18 @@ EOF2
       desktop_as_user xdg-mime default brave-origin.desktop "$unit" || true
     done
     echo "Brave Origin is the default browser"
+  fi
+}
+
+# desktop_files_setup: what the nautilus module runs. GNOME Files is the file manager: folders
+# (inode/directory) open in it, unless the account chose another file manager than Thunar (the
+# one demiArch used before) or none.
+desktop_files_setup() {
+  command -v xdg-mime >/dev/null || return 0
+  local current
+  current=$(desktop_as_user xdg-mime query default inode/directory 2>/dev/null || true)
+  if [[ -z $current || $current == thunar.desktop ]]; then
+    desktop_as_user xdg-mime default org.gnome.Nautilus.desktop inode/directory || true
   fi
 }
 

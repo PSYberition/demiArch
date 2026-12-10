@@ -58,6 +58,9 @@ esac'
 stub uname 'echo "${FAKE_KERNEL:-6.12.1-arch1-1}"'
 stub getent '[[ $1 == passwd ]] || exit 2
 if [[ -n ${2:-} ]]; then grep "^$2:" "$FAKE/passwd"; else cat "$FAKE/passwd"; fi'
+stub xdg-mime 'echo "xdg-mime $*" >> "$FAKE/calls"
+if [[ $1 == query ]]; then cat "$FAKE/mime-${3//\//_}" 2>/dev/null; exit 0; fi
+if [[ $1 == default ]]; then echo "$2" > "$FAKE/mime-${3//\//_}"; fi'
 stub matugen 'echo "matugen $*" >> "$FAKE/calls"'
 stub sudo 'echo "sudo $*" >> "$FAKE/calls"
 if [[ $1 == -n && $2 == -v ]]; then echo "keepalive" >> "$FAKE/prompts"; exit 0; fi
@@ -419,7 +422,7 @@ converge_gives_old_install_the_new_apps() {
   ! grep -q SKIP_APPS "$FAKE/root/etc/demiarch/state.conf" || return 1
   run converge || { cat "$FAKE/out"; return 1; }
   local p
-  for p in ghostty steam btop neovim spotify-launcher gtk-layer-shell python-gobject lib32-mesa lib32-vulkan-radeon; do
+  for p in ghostty steam btop neovim spotify-launcher gtk-layer-shell python-gobject lib32-mesa lib32-vulkan-radeon nautilus; do
     grep -qx -- "$p" "$FAKE/installed" || { echo "not installed: $p"; return 1; }
   done
   grep -q '^\[multilib\]' "$FAKE/root/etc/pacman.conf" || return 1
@@ -436,7 +439,26 @@ converge_gives_old_install_the_new_apps() {
     && grep -qx btop "$FAKE/installed" && grep -qx ghostty "$FAKE/installed"
 }
 
+# GNOME Files replaces Thunar: converge installs nautilus and makes it open folders, unless the
+# account picked another file manager; an old "leave Thunar out" choice still counts.
+files_replaces_thunar() {
+  fresh_machine; saved_state standard
+  echo thunar.desktop > "$FAKE/mime-inode_directory"
+  run converge || { cat "$FAKE/out"; return 1; }
+  grep -qx nautilus "$FAKE/installed" && ! grep -qx thunar "$FAKE/installed" || return 1
+  [[ $(cat "$FAKE/mime-inode_directory") == org.gnome.Nautilus.desktop ]] || return 1
+  fresh_machine; saved_state standard
+  echo nemo.desktop > "$FAKE/mime-inode_directory"
+  run converge || return 1
+  [[ $(cat "$FAKE/mime-inode_directory") == nemo.desktop ]] || return 1
+  fresh_machine; saved_state standard
+  DEMIARCH_STATE_FILE=$FAKE/root/etc/demiarch/state.conf state_set DEMIARCH_SKIP_APPS="thunar"
+  run converge || return 1
+  ! grep -qx nautilus "$FAKE/installed"
+}
+
 check "converge: an install from before the new apps gets them, and keeps apps turned off" converge_gives_old_install_the_new_apps
+check "converge: GNOME Files replaces Thunar, keeps another chosen file manager and an old skip" files_replaces_thunar
 # demiarch rebuild: converge from the installed release, no download of demiArch itself, saved app
 # choices respected, drifted files backed up and restored, matugen run again.
 rebuild_restores_and_rethemes() {

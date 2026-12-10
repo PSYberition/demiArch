@@ -105,7 +105,7 @@ them with every one ticked; press Space to untick any you don't want.
 - **Brave Origin** (browser, Super+W). Vimium, Enhancer for YouTube and Dark
   Reader are added to it by a browser policy.
 - **Grok Bot** (Super+G, starts at login).
-- **Thunar** (file manager, Super+E on the standard desktop, Super+D on the tiling one).
+- **GNOME Files** (nautilus, file manager, Super+E on the standard desktop, Super+D on the tiling one).
 - **btop** (system monitor), in the wallpaper colors. The launcher opens it
   through `demiarch-btop`, which restarts it when the colors change.
 - **Neovim**, with PSY's berition config (lazy.nvim, base16 colors from the
@@ -127,7 +127,7 @@ Everything else the desktop needs (terminal, launcher, bar, notifications,
 lock screen, and so on) is always installed. The apps you turned off are
 remembered in `/etc/demiarch/state.conf` (`DEMIARCH_SKIP_APPS`), so
 `demiarch update` does not bring them back. To leave apps out without the
-pages, set `DEMIARCH_SKIP_APPS` (for example `DEMIARCH_SKIP_APPS=thunar`).
+pages, set `DEMIARCH_SKIP_APPS` (for example `DEMIARCH_SKIP_APPS=nautilus`).
 
 ## After install
 

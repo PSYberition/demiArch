@@ -19,7 +19,7 @@ hl.config({ ["general.no_focus_fallback"] = true })
 hl.window_rule({ name = "tiling-no-maximize", match = { class = ".*" }, suppress_event = "maximize" })
 
 -- Apps
-hl.bind("SUPER + D", hl.dsp.exec_cmd("thunar"))
+hl.bind("SUPER + D", hl.dsp.exec_cmd("nautilus"))
 hl.bind("SUPER + R", hl.dsp.exec_cmd((os.getenv("HOME") or "") .. "/.config/hypr/launcher.sh"))
 
 -- Windows

@@ -131,14 +131,14 @@ no_desktop_can_be_chosen() {
     && out_has 'Desktop: none. The new system boots to a text login.'
 }
 apps_page_untick_leaves_the_app_out() {
-  # On the apps page move to Thunar and untick it with Space.
+  # On the apps page move to Files and untick it with Space.
   local keys="$ENTER$ENTER$ENTER$ENTER$ENTER${ENTER}alex${ENTER}$ENTER"   # ... desktop: standard
-  keys+="jj ${ENTER}"                                     # apps: untick Thunar, continue
+  keys+="jj ${ENTER}"                                     # apps: untick Files, continue
   keys+="$ENTER"'j'"$ENTER"                                # review ok, show the plan
   run_wizard "$keys"
   (( status == 0 )) && screen_has 'Which apps should come with the desktop?' \
-    && out_has 'default apps turned off: thunar' \
-    && ! grep -A3 'modules:' "$work/stdout.txt" | sed '/default apps turned off/,$d' | grep -qw thunar
+    && out_has 'default apps turned off: nautilus' \
+    && ! grep -A3 'modules:' "$work/stdout.txt" | sed '/default apps turned off/,$d' | grep -qw nautilus
 }
 
 native_preset_means_tiling() {
