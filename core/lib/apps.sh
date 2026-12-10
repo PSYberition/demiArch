@@ -142,6 +142,37 @@ desktop_spotify_setup() {
 }
 
 # ─────────────────────────────────────────────────────────────────────────────────── vesktop ──
+# vesktop_refresh_theme HOME: when a new demiArch release changes the theme file, replace the
+# account's copy with it, once per change. The copy is the one matugen rewrites for every
+# wallpaper, so it is compared by the toolbox file's checksum (~/.local/state/demiarch/
+# vesktop-theme.sha256), not by content. The first file it replaces is kept as
+# midnight-discord.css.bak; the colors are written again by demiarch rebuild's matugen run.
+vesktop_refresh_theme() {
+  local home=$1 src dest sum_file sum user
+  src=$DEMIARCH_ROOT/desktops/shared/vesktop/themes/midnight-discord.css
+  dest=$home/.config/vesktop/themes/midnight-discord.css
+  sum_file=$home/.local/state/demiarch/vesktop-theme.sha256
+  [[ -f $src && -f $dest ]] || return 0
+  sum=$(sha256sum "$src"); sum=${sum%% *}
+  if [[ -f $sum_file ]]; then
+    [[ $(< "$sum_file") == "$sum" ]] && return 0
+  elif cmp -s "$src" "$dest"; then
+    # Just copied from the toolbox: nothing to replace, only note which version it is.
+    [[ -n ${DEMIARCH_DRY_RUN:-} ]] || { ensure_user_dir "${sum_file%/*}"; printf '%s\n' "$sum" > "$sum_file"; }
+    return 0
+  fi
+  if [[ -n ${DEMIARCH_DRY_RUN:-} ]]; then echo "would update the Vesktop theme $dest"; return 0; fi
+  [[ -e $dest.bak ]] || cp -p "$dest" "$dest.bak"
+  cp "$src" "$dest"
+  ensure_user_dir "${sum_file%/*}"
+  printf '%s\n' "$sum" > "$sum_file"
+  if [[ $EUID -eq 0 ]]; then
+    user=$(config_user)
+    chown "$user:$(id -gn "$user")" "$dest" "$dest.bak" "$sum_file"
+  fi
+  echo "updated the Vesktop theme (the old one is $dest.bak)"
+}
+
 # desktop_vesktop_setup: berition's midnight-discord theme (its first colors), switched on once.
 # If you switch it off in Vesktop later, it stays off.
 desktop_vesktop_setup() {
@@ -149,6 +180,7 @@ desktop_vesktop_setup() {
   home=$(config_home)
   apps_first_copy "$DEMIARCH_ROOT/desktops/shared/vesktop/themes/midnight-discord.css" \
     "$home/.config/vesktop/themes/midnight-discord.css"
+  vesktop_refresh_theme "$home"
   settings=$home/.config/vesktop/settings/settings.json
   marker=$home/.local/state/demiarch/vesktop-theme
   [[ -e $marker ]] && return 0

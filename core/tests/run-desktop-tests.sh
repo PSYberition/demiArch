@@ -222,6 +222,24 @@ vesktop_theme_on_once() {
   [[ $(jq -c '.enabledThemes' "$s") == '[]' ]] && grep -q '^vesktop-bin  Vendicated ' "$repo/packages/aur-vetted.list"
 }
 
+# Vesktop: an install with an older theme file gets the release's file once, the old one kept
+# as .bak; later runs leave matugen's colors alone, and a changed release file replaces it again.
+vesktop_theme_refreshed() {
+  local home=$work/vesktop-refresh t root=$work/vesktop-root
+  t=$home/.config/vesktop/themes/midnight-discord.css
+  mkdir -p "${t%/*}" "$root/desktops/shared/vesktop/themes"
+  echo "old theme" > "$t"
+  echo "release one" > "$root/desktops/shared/vesktop/themes/midnight-discord.css"
+  ( HOME=$home USER=$(id -un) DEMIARCH_USER=$(id -un) DEMIARCH_ROOT=$root desktop_vesktop_setup >/dev/null ) || return 1
+  [[ $(< "$t") == "release one" && $(< "$t.bak") == "old theme" ]] || return 1
+  echo "matugen colors" > "$t"
+  ( HOME=$home USER=$(id -un) DEMIARCH_USER=$(id -un) DEMIARCH_ROOT=$root desktop_vesktop_setup >/dev/null ) || return 1
+  [[ $(< "$t") == "matugen colors" ]] || return 1
+  echo "release two" > "$root/desktops/shared/vesktop/themes/midnight-discord.css"
+  ( HOME=$home USER=$(id -un) DEMIARCH_USER=$(id -un) DEMIARCH_ROOT=$root desktop_vesktop_setup >/dev/null ) || return 1
+  [[ $(< "$t") == "release two" && $(< "$t.bak") == "old theme" ]]
+}
+
 # demiarch-btop restarts btop when the colors change and ends when btop is quit.
 btop_wrapper_restarts() {
   local bin=$work/btop-bin rt=$work/btop-rt pid i
@@ -956,6 +974,7 @@ check "the default apps page and DEMIARCH_OPTIONAL_APPS agree, and both desktops
 check "every matugen template is linked" matugen_templates_linked
 check "berition's Neovim config is copied once, never over your own" nvim_config_copied_once
 check "Vesktop's midnight theme is turned on once" vesktop_theme_on_once
+check "Vesktop's theme file is refreshed once per release, old one kept as .bak" vesktop_theme_refreshed
 check "demiarch-btop restarts btop for new colors and ends when btop quits" btop_wrapper_restarts
 check "Spicetify is pinned with its update check off" spicetify_pinned
 check "Millennium and Material-Theme are pinned, with Millennium's updaters off" steam_millennium_pinned
