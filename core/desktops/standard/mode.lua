@@ -74,8 +74,11 @@ if hl.get_config("plugin.hyprbars.bar_height") ~= nil then
   hl.config({ plugin = { hyprbars = {
     enabled = true,
     bar_height = 28,
-    bar_color = m_surface_container or "rgba(1f1f25ff)",
-    col = { text = m_on_surface or "rgba(e4e1e9ff)" },
+    -- The bar is the first color of the active border gradient (visuals.lua: primary ->
+    -- tertiary), and the title is on_primary, the color paired with primary, for contrast.
+    -- hyprbars has one bar color and no inactive one (only inactive_button_color, for buttons).
+    bar_color = m_primary or "rgba(c1c1ffff)",
+    col = { text = m_on_primary or "rgba(292a60ff)" },
     bar_text_font = "Noto Sans",
     bar_text_size = 11,
     bar_text_align = "left",

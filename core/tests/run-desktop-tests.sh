@@ -696,6 +696,10 @@ plugins_ok() {
   ! grep -q 'hyprbars' "$repo/desktops/tiling/mode.lua" || return 1
   ! grep -q 'plugin.hyprbars' "$lua" || return 1
   grep -q 'plugins.sh login' "$repo/desktops/shared/hypr/autostart.lua" || return 1
+  # The title bar is the border's first color (primary) with on_primary text, from matugen.
+  grep -q 'bar_color = m_primary or' "$repo/desktops/standard/mode.lua" || return 1
+  grep -q 'col = { text = m_on_primary or' "$repo/desktops/standard/mode.lua" || return 1
+  grep -q 'm_{{name}} = "rgba({{value.default.hex_stripped}}ff)"' "$repo/desktops/shared/matugen/templates/hyprland.lua" || return 1
   # No passwordless sudo, ever: hyprpm asks for the account's own password.
   ! grep -q 'NOPASSWD\|sudoers' "$script" "$repo/lib/desktop.sh" || return 1
   [[ -x $script ]]
