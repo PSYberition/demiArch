@@ -57,11 +57,14 @@ hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true 
 hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 
--- Cursor zoom (berition): Super + scroll wheel zooms around the pointer.
+-- Cursor zoom (berition): Super + scroll wheel zooms around the pointer. The pointer slows
+-- down as it zooms in, so it stays as easy to aim, and is back to normal (input.lua's
+-- sensitivity 0) at no zoom.
 local function zoom(factor)
   local now = hl.get_config("cursor.zoom_factor") or 1.0
   local level = math.max(1.0, math.min(now * factor, 10.0))
-  hl.config({ cursor = { zoom_factor = level } })
+  local sensitivity = level <= 1.001 and 0.0 or math.max((1.0 / level) - 1.0, -0.95)
+  hl.config({ cursor = { zoom_factor = level }, input = { sensitivity = sensitivity } })
 end
 hl.bind("SUPER + mouse_up", function() zoom(1.1) end, { description = "Zoom in" })
 hl.bind("SUPER + mouse_down", function() zoom(0.9) end, { description = "Zoom out" })

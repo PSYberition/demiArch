@@ -171,8 +171,8 @@ desktop_vesktop_setup() {
 # Millennium and the Material-Theme skin (berition's, github.com/kuska1/Material-Theme, MIT),
 # pinned for this Demiarch release. Millennium is its official Linux release tarball; the skin
 # is one commit's archive. Both checked against these SHA-256s.
-DEMIARCH_MILLENNIUM_VERSION=3.6.3
-DEMIARCH_MILLENNIUM_SHA256=9d9a5f8448cf92f4634d6ea49b5263409157cccf5b68a8ff10e962c8d7e52c28
+DEMIARCH_MILLENNIUM_VERSION=3.7.0
+DEMIARCH_MILLENNIUM_SHA256=e25d567a7bad89d131b1e9f411fe9e38e880199bc4549f2cfb7a73de4b5cbe7c
 DEMIARCH_STEAM_SKIN_COMMIT=a5b21f41b207464478a5462dcc23a1fe7a900b54
 DEMIARCH_STEAM_SKIN_SHA256=fe6fbfa56a4a2fbd7368f4ea8af84073d5c9359884a08c8138eb5a14895e4c05
 

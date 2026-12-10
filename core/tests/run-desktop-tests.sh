@@ -349,6 +349,24 @@ amd_iommu_pt() {
   grep -qx '    cmdline: root=UUID=x rootflags=subvol=@ rw iommu=pt' "$dest/boot/limine.conf"
 }
 
+# PSY's berition keys (psyland/keybinds.lua) that fit Demiarch's apps, on both desktops.
+berition_keys_shared() {
+  local b=$repo/desktops/shared/hypr/binds.lua tiling=$repo/desktops/tiling/mode.lua key
+  for key in '"SUPER + T", hl.dsp.exec_cmd(term)' '"SUPER + B", hl.dsp.exec_cmd("brave-origin --new-window")' \
+      '"SUPER + W", hl.dsp.exec_cmd("brave-origin --new-window")' '"SUPER + SHIFT + B", hl.dsp.exec_cmd(hypr .. "bar.sh toggle")' \
+      '"SUPER + G", hl.dsp.exec_cmd("grok-bot")' '"SUPER + Q", hl.dsp.window.close()' '"SUPER + ALT + S"' '"SUPER + ALT + B"' \
+      '"SUPER + F" .. i, hl.dsp.window.move'; do
+    grep -qF "$key" "$b" || return 1
+  done
+  grep -q 'input = { sensitivity = sensitivity }' "$b" || return 1
+  for key in '"SUPER + E", hl.dsp.window.float' '"SUPER + M", hl.dsp.layout("addmaster")' \
+      '"SUPER + CTRL + M", hl.dsp.layout("removemaster")' '"SUPER + H", hl.dsp.focus' '"SUPER + left", hl.dsp.window.swap' \
+      '"SUPER + CTRL + L", hl.dsp.window.resize'; do
+    grep -qF "$key" "$tiling" || return 1
+  done
+  grep -q 'Super + scroll' "$repo/desktops/standard/cheatsheet.txt" && grep -q 'Super + scroll' "$repo/desktops/tiling/cheatsheet.txt"
+}
+
 rules_cover_everyday_apps() {
   local rules=$repo/desktops/shared/hypr/rules.lua visuals=$repo/desktops/shared/hypr/visuals.lua
   grep -q 'steam_app_' "$rules" && grep -q 'gamescope' "$rules" && grep -q 'immediate = true' "$rules" \
@@ -812,6 +830,7 @@ check "real graphics never get the virtual machine's software renderer" no_softw
 check "an old hardware layer loses the VM lines on a real NVIDIA desktop" old_vm_block_dropped
 check "NVIDIA keeps video memory over suspend, with the sleep services on" nvidia_sleep_set_up
 check "AMD processors get iommu=pt at install and through converge, once" amd_iommu_pt
+check "berition's keys that fit Demiarch are on both desktops" berition_keys_shared
 check "nvidia hardware layer has the graphics environment and both monitors" machine_nvidia
 check "a virtual machine gets software rendering and no nvidia environment" machine_virtual
 check "a laptop hardware layer uses the keymap and reverses touchpad scrolling" machine_laptop_touchpad

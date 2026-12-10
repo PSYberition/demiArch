@@ -19,8 +19,10 @@ The Windows key is called Super. Hold it, then tap the other key.
   Super + L          lock the screen
   Super + Escape     lock, log out, restart or shut down
   Super + Shift + B  hide or show the taskbar
-  Super + 1 to 0     switch desktop;  Super + Shift + number moves the window there
-  Print              screenshot (Super + Shift + S too): drag to choose an area
+  Super + 1 to 0     switch desktop;  Super + Shift + number (or Super + F1 to F10)
+                     moves the window there
+  Super + scroll     zoom in and out around the pointer
+  Print              screenshot (Super + Shift + S, Super + Alt + S): drag an area
   Super + Alt + B    next wallpaper from Pictures/wallpapers; the colors follow it
                      (empty folder: the Demiarch wallpaper)
   Super + Alt + C    take the colors from what is on the screen
