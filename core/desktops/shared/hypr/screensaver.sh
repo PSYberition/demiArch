@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The screensaver, the way Omarchy does it: the Demiarch logo drawn by terminaltexteffects
+# The screensaver, the way Omarchy does it: the demiArch logo drawn by terminaltexteffects
 # (tte) in a fullscreen Ghostty on every screen. hypridle starts it after five minutes; any key,
 # or moving focus away, ends it. The lock screen still comes at ten minutes.
 #
@@ -7,7 +7,7 @@
 #   screensaver.sh run     what each Ghostty runs: random tte effects until there is input
 #
 # The logo is the dA mark, ~/.config/hypr/screensaver.txt (screensaver-small.txt on small
-# screens). It fades from the wallpaper's primary color (matugen) into the Demiarch cyan.
+# screens). It fades from the wallpaper's primary color (matugen) into the demiArch cyan.
 set -uo pipefail
 
 class=org.demiarch.screensaver
@@ -51,7 +51,7 @@ run() {
     print rain randomsequence rings scattered slice slide spotlights spray swarm sweep
     unstable vhstape waves wipe)
   local a b effect file=$logo
-  a=$(color m_primary b9a8f7) b=4fd8ff   # lavender from the wallpaper colors into Demiarch cyan
+  a=$(color m_primary b9a8f7) b=4fd8ff   # lavender from the wallpaper colors into demiArch cyan
   trap stop INT TERM HUP QUIT
   # The large logo is 43x24; a very small or very scaled screen gets the 22x12 one.
   (( $(tput cols) < 46 || $(tput lines) < 26 )) && [[ -f $small ]] && file=$small

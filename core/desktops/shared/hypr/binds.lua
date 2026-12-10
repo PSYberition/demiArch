@@ -5,7 +5,7 @@ local home = os.getenv("HOME") or ""
 local hypr = home .. "/.config/hypr/"
 local term = "ghostty"
 
--- Apps (berition's keys, mapped to the apps Demiarch installs)
+-- Apps (berition's keys, mapped to the apps demiArch installs)
 hl.bind("SUPER + SPACE", hl.dsp.exec_cmd(hypr .. "launcher.sh"))
 hl.bind("SUPER + T", hl.dsp.exec_cmd(term))
 hl.bind("SUPER + Return", hl.dsp.exec_cmd(term))

@@ -1,4 +1,4 @@
-# Demiarch
+# demiArch
 
 An Arch Linux installer and toolbox. Flash a USB stick once, answer a few
 plain questions, and get a complete system that you can keep current without
@@ -8,7 +8,7 @@ flashing a new stick.
 [![Latest release](https://img.shields.io/github/v/release/PSYberition/Demiarch?sort=semver)](https://github.com/PSYberition/Demiarch/releases/latest)
 [![ISO build](https://img.shields.io/github/actions/workflow/status/PSYberition/Demiarch/build-iso.yml?branch=main&label=ISO%20build)](https://github.com/PSYberition/Demiarch/actions/workflows/build-iso.yml)
 
-> **This always erases every disk you choose, completely.** Demiarch does not
+> **This always erases every disk you choose, completely.** demiArch does not
 > dual-boot, does not keep or reuse old partitions, and does not install next
 > to another system. Back up anything you want to keep first. A real install
 > only starts from the installer ISO (or the official Arch ISO), shows the
@@ -16,7 +16,7 @@ flashing a new stick.
 > partway, running it again starts over and wipes those disks again after a
 > new confirmation.
 
-Demiarch is early. Read the review page — or a `--dry-run` plan on your own
+demiArch is early. Read the review page — or a `--dry-run` plan on your own
 machine — before you confirm.
 
 ## What you get
@@ -27,14 +27,14 @@ machine — before you confirm.
 - A desktop, if you want one, or a text login if you don't.
 - A text login screen that starts the desktop. The account you create can use
   sudo; the root account is locked.
-- One command later, `demiarch update`, to bring Demiarch, the system, and
+- One command later, `demiarch update`, to bring demiArch, the system, and
   your desktop settings up to date.
 
 ## Install
 
 The usual way is the netinstall USB stick. It boots straight into the guided
 installer, so there is no shell and no command to type. The stick does not
-carry a copy of Demiarch itself. Each time it boots, it downloads the latest
+carry a copy of demiArch itself. Each time it boots, it downloads the latest
 verified release, so a stick you flashed months ago still installs what is
 current.
 
@@ -46,7 +46,7 @@ you are willing to erase.
 2. Check the image with `sha256sum -c` and that `.sha256` file.
 3. Write it to a USB stick with a tool that writes the image as is
    (balenaEtcher, Rufus in DD mode, or `dd`). This erases the stick.
-4. Boot the computer from the stick in UEFI mode and pick **Demiarch
+4. Boot the computer from the stick in UEFI mode and pick **demiArch
    Installer**.
 5. Follow the pages:
    - **Connect.** If there is no internet, a Wi-Fi list appears (including a
@@ -78,7 +78,7 @@ app, a file manager, a launcher, a lock screen, and notifications. The desktop t
 from your wallpaper: put pictures in `~/Pictures/wallpapers` and press
 Super+Alt+B for the next one, and the borders, terminal, bar, notifications,
 launcher, and browser toolbar recolor to match. With no wallpapers yet, the
-Demiarch default wallpaper is shown and the colors come from it.
+demiArch default wallpaper is shown and the colors come from it.
 Super+Alt+C takes the colors from what is on the screen instead.
 
 Grok Bot starts at login on workspace 3 and opens with Super+G. It is built
@@ -112,13 +112,13 @@ them with every one ticked; press Space to untick any you don't want.
   wallpaper). It is copied to `~/.config/nvim` only when you have none; the first
   start fetches the plugins.
 - **Spotify** (`spotify-launcher`), themed by Spicetify in the wallpaper colors.
-  Spicetify is pinned per Demiarch release with its own update check off; the
+  Spicetify is pinned per demiArch release with its own update check off; the
   theme goes on from Spotify's second start (the first one downloads Spotify).
 - **Vesktop** (Discord), with berition's midnight-discord theme in the
   wallpaper colors, from the vetted `vesktop-bin`.
 - **Steam**, with the 32-bit graphics libraries for this computer's GPU, plus
   Millennium and berition's Material-Theme skin in the wallpaper colors. Both
-  are pinned per Demiarch release (SHA-256 checked) with Millennium's own
+  are pinned per demiArch release (SHA-256 checked) with Millennium's own
   updater off, so `demiarch update` only moves them to what a newer stable
   release pins. Millennium can hook Steam only after Steam's first
   self-update, so the theme is there from Steam's second start.
@@ -140,14 +140,14 @@ To keep the machine current:
 demiarch update
 ```
 
-It updates Demiarch itself, upgrades system packages (pacman lists the
+It updates demiArch itself, upgrades system packages (pacman lists the
 changes and asks first), refreshes your desktop settings, and then says in
 plain words whether you should reboot — for example after a new kernel or
 graphics driver. It asks for your sudo password. Add `--yes` only when you
 want pacman to upgrade without asking. `--dry-run` prints the plan and
 changes nothing.
 
-To add software later, use `demiarch install` (a name can be a Demiarch
+To add software later, use `demiarch install` (a name can be a demiArch
 module, or an ordinary package). `demiarch help` lists the tools.
 
 ## If something goes wrong
@@ -172,7 +172,7 @@ changes nothing.
 ## Under the hood
 
 The sections below are for the official Arch ISO bootstrap, the toolbox,
-and for building or testing Demiarch itself.
+and for building or testing demiArch itself.
 
 ## Install from the official Arch ISO
 
@@ -247,21 +247,21 @@ Built tools:
   as `/usr/local/lib/demiarch.previous`; `/etc/demiarch` is never touched),
   take a snapper snapshot when snapper has a root config, run
   `pacman -Syu`, run `demiarch rebuild`, and say whether to reboot.
-  `--sync-only` updates only Demiarch; `--no-pacman` skips the system
+  `--sync-only` updates only demiArch; `--no-pacman` skips the system
   upgrade. A git checkout of the repo is fast-forwarded instead of
   replaced.
 - `demiarch rebuild` — make this machine match the release that is installed,
-  with no download of Demiarch. It runs the whole of `demiarch converge`:
+  with no download of demiArch. It runs the whole of `demiarch converge`:
   installs any default app from your saved choices (`DEMIARCH_SKIP_APPS`; an
   install from before an app existed gets it unless you turned it off) that is
-  missing, puts every file Demiarch manages back as the release has it (a file
+  missing, puts every file demiArch manages back as the release has it (a file
   you changed is moved to a backup folder first), and runs matugen again on the
   current wallpaper so every app's colors are regenerated. `--dry-run`,
   `--skip-packages` and `--skip-configs` work as in converge. So `demiarch
   update` is "fetch the latest release, upgrade the system, then rebuild".
 - `demiarch converge` — make this machine match its toolbox. It installs
   any new packages the desktop's modules list (official, plus vetted
-  AUR), enables services, relinks desktop config, and rewrites the system files Demiarch
+  AUR), enables services, relinks desktop config, and rewrites the system files demiArch
   owns (the login screen, the session). Files that already match are left
   alone, so a second run changes nothing. A file that differs, such as one
   edited by hand, is moved to `~/.local/state/demiarch/backups/<time>/` or
@@ -331,7 +331,7 @@ accepts only six hex digits, and writes the policy as root (0644, in root
 
 Hyprland plugins (dynamic cursors, hyprfocus, borders-plus-plus, and
 hyprbars on the standard desktop) are built on the machine by hyprpm.
-hyprpm builds as you and asks sudo for your own password, and Demiarch adds
+hyprpm builds as you and asks sudo for your own password, and demiArch adds
 no passwordless rule for it. So `demiarch update` builds or rebuilds them
 at the terminal, and after the USB install the first login offers it. Their
 settings in `plugins.lua` and the standard `mode.lua` only apply when the
@@ -358,7 +358,7 @@ packaging recipe (a PKGBUILD for `grok-bot-bin`, a launcher, a tray helper and
 
 The checksum is taken from the download itself, so what protects it is the
 fixed HTTPS address on Cursor's own host, not a published checksum. If
-anything fails (no network, an odd feed, a failed build), Demiarch prints a
+anything fails (no network, an odd feed, a failed build), demiArch prints a
 warning and carries on; the next `demiarch update` tries again. Run it by
 hand with `demiarch grok-bot` (`--build-only`, `--force`).
 
@@ -369,7 +369,7 @@ example `linux-hardened`); on the stock kernel it is not setuid. It also
 installs `/usr/bin/grok-bot` (with `sand` as a link) and a tray icon.
 
 A hand-copied `~/.local/bin/update-grok-bot` is replaced by a link to the
-Demiarch updater (same options; the old file goes to
+demiArch updater (same options; the old file goes to
 `~/.local/state/demiarch/backups/`). The package name is the same
 (`grok-bot-bin`), so pacman sees one package and an install that is already
 current is left alone. The old build folder `~/.local/src/grok-bot-bin` is no
@@ -377,13 +377,13 @@ longer used and can be deleted.
 
 ### The AUR, on purpose
 
-The AUR is a big part of what makes Arch useful, so Demiarch uses it, but
+The AUR is a big part of what makes Arch useful, so demiArch uses it, but
 deliberately. Packages from the official repositories come first. A few AUR
 packages someone has read are listed in `core/packages/aur-vetted.list`
 with their maintainer and the reason they were trusted; today that is only
 `brave-origin-bin`, which Brave maintains and which repackages Brave's
 official release. Vetted packages build without a question, but only while
-the AUR still names the vetted maintainer; if it changes, Demiarch asks
+the AUR still names the vetted maintainer; if it changes, demiArch asks
 like for any other AUR package. `demiarch update` rebuilds vetted packages
 when the AUR has a newer version, since `pacman -Syu` never touches AUR
 packages. Anything else from the AUR is always asked about first.
@@ -419,7 +419,7 @@ by default, for Steam and Wine. The exact package lists are decided in
 ## Building the netinstall ISO
 
 The published stick is rebuilt on request and every quarter, so its kernel
-and firmware stay current. Demiarch releases do not need a new ISO: each
+and firmware stay current. demiArch releases do not need a new ISO: each
 boot downloads `install.sh` from `main`, which pins and verifies the
 current release.
 
@@ -499,7 +499,7 @@ core/
   tests/              quick tests, an optional VM install, and fixtures
 iso/
   build.sh            builds the netinstall ISO from Arch's releng profile
-  profiledef.sh       Demiarch branding added to releng's profile
+  profiledef.sh       demiArch branding added to releng's profile
   overlay/            files added to the live system
 .github/workflows/build-iso.yml
 ```

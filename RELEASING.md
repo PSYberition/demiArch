@@ -34,7 +34,7 @@ checksum instead.
 2. Tag the release commit on `main` and push the tag. Never move or reuse
    a tag once it is pushed:
 
-       git tag -a v0.1.0 -m "Demiarch 0.1.0"
+       git tag -a v0.1.0 -m "demiArch 0.1.0"
        git push origin v0.1.0
 
 3. Download the tag archive and take its checksum:
@@ -56,7 +56,7 @@ checksum instead.
 
 ## The netinstall ISO
 
-The USB stick does not hold the installer, so Demiarch releases do not need
+The USB stick does not hold the installer, so demiArch releases do not need
 a new ISO: the stick downloads `install.sh` from `main` every time it
 starts. Rebuild the ISO only to refresh Arch itself (kernel, firmware,
 Wi-Fi drivers) or to change `iso/`. The *Build ISO* workflow does that on

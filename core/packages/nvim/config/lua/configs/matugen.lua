@@ -1,5 +1,5 @@
 -- ─────────────────────────────────────────────────────────────────────────────────────────────
--- Wallpaper colors: matugen writes ~/.local/state/nvim/matugen-theme.lua (Demiarch keeps it out
+-- Wallpaper colors: matugen writes ~/.local/state/nvim/matugen-theme.lua (demiArch keeps it out
 -- of this folder, so the folder stays yours) and sends SIGUSR1 to reload it.
   local function matugen()
     local path = vim.fn.stdpath"state".."/matugen-theme.lua"

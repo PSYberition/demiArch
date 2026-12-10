@@ -8,16 +8,16 @@
 #   demiarch update --yes         let pacman upgrade without asking
 #   demiarch update --ref REF     follow this branch or tag for this run (default: main, or
 #                                 DEMIARCH_REF in /etc/demiarch/state.conf)
-#   demiarch update --repo URL    fetch Demiarch from another GitHub repository
+#   demiarch update --repo URL    fetch demiArch from another GitHub repository
 #   demiarch update --sha256 SUM  refuse the download unless its SHA-256 is SUM
-#   demiarch update --sync-only   only update the Demiarch toolbox
+#   demiarch update --sync-only   only update the demiArch toolbox
 #   demiarch update --no-sync     keep the toolbox as it is
 #   demiarch update --no-pacman   skip the system upgrade (still converges)
 #   demiarch update --no-converge skip the rebuild (--no-rebuild does the same)
 #   demiarch update --force       also replace a git checkout that has local changes
 #
 # The steps, in order:
-#   1. Demiarch itself. The newest toolbox for the ref is fetched from GitHub. A toolbox that is
+#   1. demiArch itself. The newest toolbox for the ref is fetched from GitHub. A toolbox that is
 #      a git checkout is fast-forwarded. The installed one (/usr/local/lib/demiarch) is
 #      downloaded as a tarball of the exact commit, checked, and swapped in whole; the old one
 #      is kept as /usr/local/lib/demiarch.previous. /etc/demiarch is never touched. Then the
@@ -74,7 +74,7 @@ git_as_owner() {
 # sync_git TOP URL REF: bring a git checkout to the ref. Returns 3 when nothing changed.
 sync_git() {
   local top=$1 url=$2 ref=$3 head target branch
-  log "Updating Demiarch (git checkout at $top)"
+  log "Updating demiArch (git checkout at $top)"
   head=$(git_as_owner "$top" rev-parse HEAD)
   if [[ -n $DRY_RUN ]]; then
     target=$(remote_commit "$url" "$ref") || { info "would fetch $ref from $url"; return 3; }
@@ -105,7 +105,7 @@ reset it to $ref."
   NEW_COMMIT=$target
 }
 
-# tarball_check DIR: the unpacked download looks like Demiarch and every script parses.
+# tarball_check DIR: the unpacked download looks like demiArch and every script parses.
 tarball_check() {
   local src=$1 f
   for f in VERSION bin/demiarch tools/update tools/converge tools/rebuild lib/common.sh lib/state.sh; do
@@ -121,7 +121,7 @@ tarball_check() {
 # when nothing changed.
 sync_tarball() {
   local dir=$1 url=$2 ref=$3 f commit current tarball_url parent work sum from to
-  log "Updating Demiarch ($dir)"
+  log "Updating demiArch ($dir)"
   for f in curl tar sha256sum; do command -v "$f" >/dev/null || die "$f is missing"; done
   commit=$(remote_commit "$url" "$ref" || true)
   current=$(state_get DEMIARCH_COMMIT || true)
@@ -168,7 +168,7 @@ sync_tarball() {
   mv "$work/old" "$dir.previous"
   rm -rf "$work"
   trap - EXIT
-  ok "Demiarch updated: $from -> $to (${commit:+${commit:0:7} }from $ref)"
+  ok "demiArch updated: $from -> $to (${commit:+${commit:0:7} }from $ref)"
   NEW_COMMIT=$commit
 }
 
@@ -324,7 +324,7 @@ main() {
   [[ -n $ref ]] || ref=$(state_ref)
   [[ $ref =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ ]] || die "$ref is not a branch, tag or commit"
 
-  if on_iso; then die "this is the Arch ISO; install Demiarch first, then update it"; fi
+  if on_iso; then die "this is the Arch ISO; install demiArch first, then update it"; fi
   if [[ $EUID -ne 0 && -z $DRY_RUN && -z ${DEMIARCH_NO_SUDO:-} ]]; then
     command -v sudo >/dev/null || die "this needs root. Run it as root: demiarch update"
     # sudo drops the environment, so the ref and repo go along as options.
@@ -336,7 +336,7 @@ main() {
     printf '%sDry run:%s nothing is changed.\n' "$C_BOLD" "$C_RESET"
   fi
 
-  # 1. Demiarch itself, then hand over to the new update tool. DEMIARCH_UPDATE_REEXEC marks
+  # 1. demiArch itself, then hand over to the new update tool. DEMIARCH_UPDATE_REEXEC marks
   # the second run, which never syncs again, so it can't loop.
   if (( sync )) && [[ -z ${DEMIARCH_UPDATE_REEXEC:-} ]]; then
     local rc=0
@@ -353,7 +353,7 @@ main() {
       return "$rc"
     fi
   elif [[ -n ${DEMIARCH_UPDATE_REEXEC:-} ]]; then
-    ok "now running Demiarch $(demiarch_version)"
+    ok "now running demiArch $(demiarch_version)"
   fi
   [[ -z $sync_only ]] || return 0
 

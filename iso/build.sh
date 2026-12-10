@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ──────────────────────────────────────────────────────────────────────────────────────────────
-# Builds the Demiarch netinstall ISO: Arch's own releng archiso profile plus the small overlay
-# in iso/overlay, with Demiarch branding. Nothing is hand-listed here: the kernel, firmware,
+# Builds the demiArch netinstall ISO: Arch's own releng archiso profile plus the small overlay
+# in iso/overlay, with demiArch branding. Nothing is hand-listed here: the kernel, firmware,
 # boot modes and package list all come from the releng profile on the machine that builds, so
 # every rebuild is as new as Arch is.
 #
@@ -105,20 +105,20 @@ stage_profile() {
   install -d "$dest/airootfs/usr/local/lib/demiarch"
   install -m 644 "$repo/core/lib/wizard.sh" "$dest/airootfs/usr/local/lib/demiarch/wizard.sh"
   {
-    printf '\n# ── Demiarch branding (iso/profiledef.sh) ──\n'
+    printf '\n# ── demiArch branding (iso/profiledef.sh) ──\n'
     cat "$here/profiledef.sh"
   } >> "$dest/profiledef.sh"
 
-  # The boot menus say Demiarch. Every entry keeps releng's own options and %PLACEHOLDERS%.
+  # The boot menus say demiArch. Every entry keeps releng's own options and %PLACEHOLDERS%.
   for file in "$dest"/syslinux/*.cfg "$dest"/efiboot/loader/entries/*.conf "$dest"/grub/*.cfg; do
     [[ -f $file ]] || continue
     sed -i \
-      -e 's/Arch Linux install medium with speakup screen reader/Demiarch Installer with speech (screen reader)/' \
-      -e 's/Arch Linux install medium/Demiarch Installer/' \
-      -e 's/^MENU TITLE Arch Linux$/MENU TITLE Demiarch/' \
+      -e 's/Arch Linux install medium with speakup screen reader/demiArch Installer with speech (screen reader)/' \
+      -e 's/Arch Linux install medium/demiArch Installer/' \
+      -e 's/^MENU TITLE Arch Linux$/MENU TITLE demiArch/' \
       "$file"
   done
-  grep -rqs 'Demiarch Installer' "$dest/syslinux" "$dest/efiboot" "$dest/grub" \
+  grep -rqs 'demiArch Installer' "$dest/syslinux" "$dest/efiboot" "$dest/grub" \
     || die "the boot menus no longer match releng's wording; update iso/build.sh"
   if (( no_sandbox )); then
     sed -i 's/^#DisableSandbox$/DisableSandbox/' "$dest/pacman.conf"

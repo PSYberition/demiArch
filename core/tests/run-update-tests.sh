@@ -242,8 +242,8 @@ update_self_syncs_and_hands_over() {
   [[ $(state_of DEMIARCH_COMMIT) == "$(remote_head)" ]] || return 1
   [[ $(state_of DEMIARCH_VERSION) == 9.9.9 ]] || return 1
   # Exactly one sync, then the new tool runs the rest.
-  [[ $(grep -c 'Updating Demiarch' "$FAKE/out") == 1 ]] || return 1
-  out_has 'Demiarch updated: .* -> 9.9.9' && out_has 'now running Demiarch 9.9.9'
+  [[ $(grep -c 'Updating demiArch' "$FAKE/out") == 1 ]] || return 1
+  out_has 'demiArch updated: .* -> 9.9.9' && out_has 'now running demiArch 9.9.9'
 }
 
 # A machine from before demiarch update: its toolbox has only the placeholder and no
@@ -263,7 +263,7 @@ update_from_a_download_fixes_an_old_install() {
     > "$FAKE/out" 2>&1 < /dev/null || rc=$?
   (( rc == 0 )) || { cat "$FAKE/out"; return 1; }
   [[ $(cat "$TOOLBOX/VERSION") == 9.9.9 ]] && ! grep -q placeholder "$TOOLBOX/tools/update" \
-    && out_has 'now running Demiarch 9.9.9' && [[ $(state_of DEMIARCH_VERSION) == 9.9.9 ]]
+    && out_has 'now running demiArch 9.9.9' && [[ $(state_of DEMIARCH_VERSION) == 9.9.9 ]]
 }
 
 update_reexec_guard() {
@@ -271,7 +271,7 @@ update_reexec_guard() {
   local rc=0
   # Already handed over: no second sync, even though the remote is newer.
   DEMIARCH_UPDATE_REEXEC=1 update --no-pacman --no-converge || rc=$?
-  (( rc == 0 )) && ! out_has 'Updating Demiarch' || return 1
+  (( rc == 0 )) && ! out_has 'Updating demiArch' || return 1
   [[ $(cat "$TOOLBOX/VERSION") != 9.9.9 ]] || return 1
   # Up to date: one check, no hand-over.
   update --no-pacman --no-converge || return 1
@@ -312,7 +312,7 @@ update_follows_a_git_checkout() {
   TOOLBOX=$clone/core
   saved_state none "$remote"
   update --no-pacman --no-converge || { cat "$FAKE/out"; return 1; }
-  [[ $(cat "$clone/core/VERSION") == 2.0.0 ]] && out_has 'now running Demiarch 2.0.0'
+  [[ $(cat "$clone/core/VERSION") == 2.0.0 ]] && out_has 'now running demiArch 2.0.0'
 }
 
 update_snapshot_skip_and_take() {
@@ -364,7 +364,7 @@ update_stops_when_pacman_fails() {
   fresh_machine; saved_state standard "$remote"
   local rc=0
   FAKE_PACMAN_RC=1 update --no-sync --yes || rc=$?
-  (( rc != 0 )) && out_has 'converge did not run' && ! out_has 'Converge: Demiarch'
+  (( rc != 0 )) && out_has 'converge did not run' && ! out_has 'Converge: demiArch'
 }
 
 # ──────────────────────────────────────────────────────────────────────────────── install.sh ──
@@ -433,7 +433,7 @@ converge_gives_old_install_the_new_apps() {
 }
 
 check "converge: an install from before the new apps gets them, and keeps apps turned off" converge_gives_old_install_the_new_apps
-# demiarch rebuild: converge from the installed release, no download of Demiarch itself, saved app
+# demiarch rebuild: converge from the installed release, no download of demiArch itself, saved app
 # choices respected, drifted files backed up and restored, matugen run again.
 rebuild_restores_and_rethemes() {
   fresh_machine; saved_state standard

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ──────────────────────────────────────────────────────────────────────────────────────────────
-# Checks how Demiarch turns AUR dependency names into packages to build, with no network. The
+# Checks how demiArch turns AUR dependency names into packages to build, with no network. The
 # AUR RPC is answered from fixtures/aur (real answers saved from the live AUR, plus a few made
 # up to cover cases the live AUR does not have today). git, makepkg and pacman are stand-ins.
 #

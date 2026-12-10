@@ -24,4 +24,4 @@ on_iso || die "setup only runs from the Arch ISO. This is an installed system, s
 was touched."
 need_root
 
-not_built_yet "setup" "Until then, run Demiarch's install.sh."
+not_built_yet "setup" "Until then, run demiArch's install.sh."

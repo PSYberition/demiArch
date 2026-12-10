@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ──────────────────────────────────────────────────────────────────────────────────────────────
-# Install Demiarch in a QEMU virtual machine and check that it reaches the login screen and
+# Install demiArch in a QEMU virtual machine and check that it reaches the login screen and
 # that Hyprland starts. This is slow, needs qemu and a network connection, and is not part of
 # the quick test scripts. It uses KVM when /dev/kvm is usable.
 #
@@ -103,7 +103,7 @@ tar -C "$repo" -czf "$work/demiarch.tar.gz" \
 cat > "$work/guest-install.sh" <<'GUEST'
 #!/bin/bash
 set -euo pipefail
-echo "guest: fetching Demiarch"
+echo "guest: fetching demiArch"
 mkdir -p /root/demiarch
 # 10.0.2.2 is the host as seen from QEMU's user-mode network.
 curl -fL --retry 30 --retry-delay 2 --retry-all-errors -o /tmp/demiarch.tar.gz \

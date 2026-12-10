@@ -11,7 +11,7 @@
 # It counts what is waiting, checked about every 40 minutes:
 #   - pacman updates (checkupdates, from pacman-contrib; it needs no root and no sudo)
 #   - updates of the vetted AUR packages that are installed (packages/aur-vetted.list)
-#   - a newer Demiarch release than the one installed (GitHub releases, one small request)
+#   - a newer demiArch release than the one installed (GitHub releases, one small request)
 # Every network call has a short timeout, and a failed one keeps the last answer, so being
 # offline never stalls the bar.
 set -uo pipefail
@@ -58,7 +58,7 @@ show() {
   else
     tip+=$'\n'"  System packages: $pac${c[pacman_list]:+ (${c[pacman_list]})}"
     tip+=$'\n'"  Vetted AUR packages: $aur${c[aur_list]:+ (${c[aur_list]})}"
-    tip+=$'\n'"  New Demiarch release: $([[ $rel == 1 ]] && printf '%s' "${c[release_tag]}" || printf 'no')"
+    tip+=$'\n'"  New demiArch release: $([[ $rel == 1 ]] && printf '%s' "${c[release_tag]}" || printf 'no')"
     [[ ${c[failed]:-} == 1 ]] && tip+=$'\n'"(some checks could not reach the network; the last answers are shown)"
   fi
   tip+=$'\n\n'"Click: run demiarch update"$'\n'"Right click: Roadmap"
@@ -117,7 +117,7 @@ refresh() {
     c[aur]=0 c[aur_list]=
   fi
 
-  # a newer Demiarch release
+  # a newer demiArch release
   have=$(sed -n 's/^DEMIARCH_VERSION="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$state" 2>/dev/null | head -n1)
   [[ -n $have ]] || have=$(head -n1 "$toolbox/VERSION" 2>/dev/null)
   json=$(timeout 20 curl -fsS --max-time 15 --proto '=https' -H 'Accept: application/vnd.github+json' "$releases" 2>/dev/null)
@@ -147,7 +147,7 @@ case ${1:-show} in
   show)    show ;;
   refresh) refresh ;;
   update)
-    exec ghostty --class=org.demiarch.float --title="Demiarch update" -e bash -c \
+    exec ghostty --class=org.demiarch.float --title="demiArch update" -e bash -c \
       'demiarch update; echo; read -rp "Press Enter to close. " _; "$1" refresh' _ "$0" ;;
   roadmap) exec xdg-open "$roadmap" ;;
   *)       sed -n '2,12p' "$0" >&2; exit 1 ;;

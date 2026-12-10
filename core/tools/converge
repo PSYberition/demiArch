@@ -10,7 +10,7 @@
 #   demiarch converge --skip-packages  leave packages alone
 #   demiarch converge --skip-configs   leave config files alone
 #
-# Converge makes this computer match the Demiarch toolbox it has now. It reads the desktop and
+# Converge makes this computer match the demiArch toolbox it has now. It reads the desktop and
 # the account from /etc/demiarch/state.conf (written by the installer; older installs are
 # worked out from the account's ~/.config/hypr links). Then, for every package module of that
 # desktop, it installs packages the module lists that are missing (official repositories,
@@ -72,7 +72,7 @@ main() {
   done
 
   if on_iso; then
-    die "this is the Arch ISO, not an installed system; install Demiarch first"
+    die "this is the Arch ISO, not an installed system; install demiArch first"
   fi
   # Packages and /etc need root. A dry run only reads, so it runs as anyone.
   if [[ $EUID -ne 0 && -z ${DEMIARCH_DRY_RUN:-} && -z ${DEMIARCH_NO_SUDO:-} ]]; then
@@ -102,7 +102,7 @@ main() {
   export DEMIARCH_USER=$user DEMIARCH_PROFILE=$profile DEMIARCH_ASSUME_YES=1
   managed_stamp >/dev/null
 
-  log "Converge: Demiarch $(demiarch_version)"
+  log "Converge: demiArch $(demiarch_version)"
   printf '  Desktop: %s (%s)\n' "$profile" "$profile_from"
   printf '  Account: %s (%s)\n' "${user:-none}" "${user_from:-none}"
   [[ -z ${DEMIARCH_SKIP_PACKAGES:-} ]] || echo "  Packages: left alone (--skip-packages)"

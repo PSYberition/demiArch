@@ -64,7 +64,7 @@ end)
 hl.on("window.active", restore)
 
 hl.on("hyprland.start", function()
-  hl.exec_cmd([[sh -c 'sleep 2; notify-send Demiarch "Click Apps or press Super+Space to open programs. Super+/ lists the keys."']])
+  hl.exec_cmd([[sh -c 'sleep 2; notify-send demiArch "Click Apps or press Super+Space to open programs. Super+/ lists the keys."']])
 end)
 
 -- Title bars (the hyprbars plugin, which hyprpm builds; see plugins.lua). Each window gets a

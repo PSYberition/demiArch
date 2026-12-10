@@ -46,5 +46,5 @@ hl.bind("SUPER + CTRL + K", hl.dsp.window.resize({ x = 0, y = -10, relative = tr
 hl.bind("SUPER + CTRL + L", hl.dsp.window.resize({ x = 10, y = 0, relative = true }), held)
 
 hl.on("hyprland.start", function()
-  hl.exec_cmd([[sh -c 'sleep 2; notify-send Demiarch "Super+Space opens apps. Super+Shift+B hides the bar. Super+/ shows the keys."']])
+  hl.exec_cmd([[sh -c 'sleep 2; notify-send demiArch "Super+Space opens apps. Super+Shift+B hides the bar. Super+/ shows the keys."']])
 end)

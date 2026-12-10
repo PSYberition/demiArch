@@ -12,7 +12,7 @@
 # switches on hyprbars (title bars); the tiling desktop switches it off.
 #
 # hyprpm builds as you and asks sudo, with your own password, to install what it built under
-# /var/cache/hyprpm. Demiarch adds no sudo rule for it. "plugins.sh build" never runs without
+# /var/cache/hyprpm. demiArch adds no sudo rule for it. "plugins.sh build" never runs without
 # you: at login it opens a terminal first, and "Skip" there is remembered (delete
 # ~/.local/state/demiarch/plugins-skip to be asked again).
 set -uo pipefail
@@ -77,7 +77,7 @@ build() {
 offer() {
   local answer
   cat <<'TEXT'
-Demiarch: Hyprland plugins
+demiArch: Hyprland plugins
 
 The desktop works without them. With them you get PSY's moving cursor, the focus slide,
 an extra window border, and title bars on the standard desktop. hyprpm builds them on this
@@ -98,7 +98,7 @@ login() {
   if [[ -f $built ]] && hyprpm reload; then return 0; fi
   [[ -f $skip ]] && return 0
   command -v ghostty >/dev/null || return 0
-  ghostty --class=org.demiarch.float --title="Demiarch: Hyprland plugins" -e "$0" offer
+  ghostty --class=org.demiarch.float --title="demiArch: Hyprland plugins" -e "$0" offer
 }
 
 case ${1:-} in

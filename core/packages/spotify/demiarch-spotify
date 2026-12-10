@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# demiarch-spotify: start Spotify (spotify-launcher), with the Demiarch Spicetify theme in the
+# demiarch-spotify: start Spotify (spotify-launcher), with the demiArch Spicetify theme in the
 # wallpaper colors. Spicetify can only patch Spotify once spotify-launcher has downloaded it, so
 # the very first start is plain Spotify and the theme is there from the next one. When Spotify
 # updates itself, the theme is applied again on the next start. Spicetify's own update check is
-# off: Demiarch pins its version (packages/spotify.conf).
+# off: demiArch pins its version (packages/spotify.conf).
 #
 #   demiarch-spotify [spotify options]   apply the theme if needed, then start Spotify
 #   demiarch-spotify colors              new wallpaper colors: refresh the theme (matugen)
@@ -16,9 +16,9 @@ stamp=$state/spicetify-applied
 theme() {
   command -v spicetify >/dev/null || return 1
   [[ -x $spotify/spotify && -f $prefs ]] || return 1
-  # The settings Demiarch needs, every time (spicetify keeps the rest of your config-xpui.ini).
+  # The settings demiArch needs, every time (spicetify keeps the rest of your config-xpui.ini).
   spicetify -q config spotify_path "$spotify" prefs_path "$prefs" \
-    current_theme Demiarch color_scheme matugen check_spicetify_update 0 >/dev/null 2>&1 || return 1
+    current_theme demiarch color_scheme matugen check_spicetify_update 0 >/dev/null 2>&1 || return 1
 }
 
 xpui_hash() { sha256sum "$spotify/Apps/xpui.spa" 2>/dev/null | awk '{ print $1 }'; }
@@ -36,7 +36,7 @@ if theme; then
         || spicetify -q restore backup apply >/dev/null 2>&1; then
       mkdir -p "$state" && xpui_hash > "$stamp"
     else
-      notify-send Spotify "The Demiarch theme could not be applied; Spotify starts without it." 2>/dev/null || true
+      notify-send Spotify "The demiArch theme could not be applied; Spotify starts without it." 2>/dev/null || true
     fi
   fi
 fi

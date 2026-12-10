@@ -2,7 +2,7 @@
 
 `demiarch converge` runs every executable `*.sh` file here, in name order, after the
 packages and the desktop config are in place. Use it for machine-wide settings that every
-Demiarch install should get and that do not belong to one package module, for example
+demiArch install should get and that do not belong to one package module, for example
 hardening (`20-hardening.sh`).
 
 Each script:

@@ -1,9 +1,9 @@
 # ──────────────────────────────────────────────────────────────────────────────────────────────
-# AUR packages Demiarch builds without asking, because someone read them first. One per line:
+# AUR packages demiArch builds without asking, because someone read them first. One per line:
 #
 #   package  maintainer  why it was trusted
 #
-# Before each build Demiarch asks the AUR who maintains the package now. When that is not
+# Before each build demiArch asks the AUR who maintains the package now. When that is not
 # the maintainer written here (an orphaned or handed-over package), it stops trusting it and
 # asks you instead, like any other AUR package. Anything not listed is always asked about.
 #

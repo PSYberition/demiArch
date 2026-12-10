@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2034  # MENU_CHOICE is read by the caller
 # ──────────────────────────────────────────────────────────────────────────────────────────────
-# Demiarch menu. Plain bash and ANSI codes, no dependencies.
+# demiArch menu. Plain bash and ANSI codes, no dependencies.
 #
 #   ui_menu "Title" "hint line" items...      items are "Name|One line description"
 #

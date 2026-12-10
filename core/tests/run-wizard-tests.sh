@@ -53,8 +53,8 @@ happy_path_reaches_the_plan() {
     && out_has 'Computer name:  demiarch'
 }
 pages_are_plain_english() {
-  screen_has 'Welcome to Demiarch' && screen_has 'Nothing is erased or changed until the very last step' \
-    && screen_has 'Which drive should Demiarch use?' && screen_has 'What is your time zone?' \
+  screen_has 'Welcome to demiArch' && screen_has 'Nothing is erased or changed until the very last step' \
+    && screen_has 'Which drive should demiArch use?' && screen_has 'What is your time zone?' \
     && screen_has 'Which keyboard do you use?' && screen_has 'Create your account' \
     && screen_has 'Does this look right?' && screen_has 'Practice run: nothing will be erased'
 }
@@ -75,7 +75,7 @@ no_screen_codes_leak_into_the_output() { ! grep -qP '\x1b\[(\?|H|J|2J)' "$work/s
 esc_goes_back() {
   # Start, drive, then Esc at the time zone page returns to the drive page.
   run_wizard "$ENTER$ENTER$ESC$ESC$ESC"
-  [[ $(grep -c 'Which drive should Demiarch use?' "$work/screens.txt") -ge 2 ]]
+  [[ $(grep -c 'Which drive should demiArch use?' "$work/screens.txt") -ge 2 ]]
 }
 bad_username_is_explained() {
   run_wizard "$ENTER$ENTER$ENTER$ENTER$ENTER${ENTER}Alex${ENTER}"
@@ -157,14 +157,14 @@ plain_flag_skips_the_pages() {
     DEMIARCH_VIRT=kvm DEMIARCH_DISKS=/dev/vda DEMIARCH_HOSTNAME=h DEMIARCH_USER=u \
     DEMIARCH_TIMEZONE=UTC DEMIARCH_LOCALE=en_US.UTF-8 DEMIARCH_KEYMAP=us \
     bash "$installer" --dry-run --plain < /dev/null > "$work/stdout.txt" 2>&1 || status=$?
-  (( status == 0 )) && out_has 'Welcome to Demiarch.' && [[ ! -s $work/raw2 ]]
+  (( status == 0 )) && out_has 'Welcome to demiArch.' && [[ ! -s $work/raw2 ]]
 }
 no_terminal_uses_the_plain_questions() {
   status=0
   env DEMIARCH_SYSROOT="$fixture/root" DEMIARCH_VIRT=kvm DEMIARCH_DISKS=/dev/vda \
     DEMIARCH_HOSTNAME=h DEMIARCH_USER=u DEMIARCH_TIMEZONE=UTC DEMIARCH_LOCALE=en_US.UTF-8 \
     DEMIARCH_KEYMAP=us bash "$installer" --dry-run < /dev/null > "$work/stdout.txt" 2>&1 || status=$?
-  (( status == 0 )) && out_has 'Welcome to Demiarch.' && out_has 'Dry run: nothing was changed'
+  (( status == 0 )) && out_has 'Welcome to demiArch.' && out_has 'Dry run: nothing was changed'
 }
 presets_skip_the_pages() {
   status=0
@@ -264,7 +264,7 @@ unknown_option_still_fails() {
     ) >/dev/null 2>&1 || return 1
     local text
     text=$(sed -E 's/\x1b\[H/\n=====PAGE=====\n/g; s/\x1b\[[0-9;?]*[A-Za-z]//g' "$out")
-    grep -qF 'Installing Demiarch' <<< "$text" && grep -qF 'Preparing your drive' <<< "$text" \
+    grep -qF 'Installing demiArch' <<< "$text" && grep -qF 'Preparing your drive' <<< "$text" \
       && grep -qF 'Installing your desktop' <<< "$text" && grep -qF '71%' <<< "$text" \
       && grep -qF 'Full details are saved in' <<< "$text" \
       && grep -qF 'pacstrap output goes to the log' "$work/install.log"

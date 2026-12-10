@@ -104,7 +104,7 @@ modes_differ() {
 # Games, Steam, dialogs and Picture-in-Picture have rules both desktops share.
 # The terminal is special on the standard desktop: remembered sizes would open it huge.
 # kitty (older installs) also remembers its own size, which its matugen template turns off.
-# Ghostty is the terminal now: its Demiarch settings never open it maximized and do not ask
+# Ghostty is the terminal now: its demiArch settings never open it maximized and do not ask
 # before closing, and Ctrl+C copies a selection, else interrupts.
 terminal_does_not_remember_size() {
   grep -Eq '^remember_window_size[[:space:]]+no$' "$repo/desktops/shared/matugen/templates/kitty.conf" || return 1
@@ -349,7 +349,7 @@ amd_iommu_pt() {
   grep -qx '    cmdline: root=UUID=x rootflags=subvol=@ rw iommu=pt' "$dest/boot/limine.conf"
 }
 
-# PSY's berition keys (psyland/keybinds.lua) that fit Demiarch's apps, on both desktops.
+# PSY's berition keys (psyland/keybinds.lua) that fit demiArch's apps, on both desktops.
 berition_keys_shared() {
   local b=$repo/desktops/shared/hypr/binds.lua tiling=$repo/desktops/tiling/mode.lua key
   for key in '"SUPER + T", hl.dsp.exec_cmd(term)' '"SUPER + B", hl.dsp.exec_cmd("brave-origin --new-window")' \
@@ -420,6 +420,35 @@ loading_screen_wired() {
   # a way out: Esc or any key, a click, signals, and a hard timeout of its own
   grep -q 'key-press-event' "$py" && grep -q 'button-press-event' "$py" && grep -q 'HARD_TIMEOUT_MS' "$py" \
     && grep -q 'SIGTERM' "$py" && grep -q 'demiArch' "$py"
+}
+
+# The system calls itself demiArch in /etc/os-release, with ID still lowercase arch; a file of the
+# account's own is left alone; Arch's changes are followed.
+os_release_is_demiarch() {
+  as_root() { "$@"; }  # no real sudo in tests
+  local d=$work/osr
+  mkdir -p "$d/usr/lib" "$d/etc"
+  printf 'NAME="Arch Linux"\nPRETTY_NAME="Arch Linux"\nID=arch\nBUILD_ID=rolling\n' > "$d/usr/lib/os-release"
+  ln -s ../usr/lib/os-release "$d/etc/os-release"
+  ( DEMIARCH_DESTDIR=$d desktop_os_release >/dev/null ) || return 1
+  [[ ! -L $d/etc/os-release ]] && grep -qx 'NAME="demiArch"' "$d/etc/os-release" \
+    && grep -qx 'PRETTY_NAME="demiArch (Arch Linux)"' "$d/etc/os-release" \
+    && grep -qx 'ID=arch' "$d/etc/os-release" && grep -qx 'BUILD_ID=rolling' "$d/etc/os-release" || return 1
+  grep -q '^ID=[a-z]*$' "$d/etc/os-release" || return 1
+  printf 'NAME="Arch Linux"\nPRETTY_NAME="Arch Linux"\nID=arch\nBUILD_ID=2027\n' > "$d/usr/lib/os-release"
+  ( DEMIARCH_DESTDIR=$d desktop_os_release >/dev/null ) || return 1
+  grep -qx 'BUILD_ID=2027' "$d/etc/os-release" || return 1
+  rm "$d/etc/os-release"; echo 'NAME="mine"' > "$d/etc/os-release"
+  ( DEMIARCH_DESTDIR=$d desktop_os_release >/dev/null ) || return 1
+  [[ $(< "$d/etc/os-release") == 'NAME="mine"' ]] && grep -qx 'NAME="demiArch"' "$repo/../iso/overlay/airootfs/etc/os-release" \
+    && grep -qx 'ID=arch' "$repo/../iso/overlay/airootfs/etc/os-release"
+}
+
+# No user-facing text still says Demiarch: the brand is demiArch; only URLs, the lowercase command,
+# files and packages keep the old spelling (and archive folder names GitHub gives the repo).
+brand_is_demiarch() {
+  ! grep -rIn 'Demiarch' "$repo/.." --exclude-dir=.git --exclude-dir=fixtures \
+    | grep -v 'run-desktop-tests.sh\|PSYberition/Demiarch\|Demiarch-test\|Demiarch-main\|Demiarch-0\.' | grep -q .
 }
 
 rules_cover_everyday_apps() {
@@ -885,7 +914,9 @@ check "real graphics never get the virtual machine's software renderer" no_softw
 check "an old hardware layer loses the VM lines on a real NVIDIA desktop" old_vm_block_dropped
 check "NVIDIA keeps video memory over suspend, with the sleep services on" nvidia_sleep_set_up
 check "AMD processors get iommu=pt at install and through converge, once" amd_iommu_pt
-check "berition's keys that fit Demiarch are on both desktops" berition_keys_shared
+check "berition's keys that fit demiArch are on both desktops" berition_keys_shared
+check "/etc/os-release says demiArch and keeps ID=arch" os_release_is_demiarch
+check "no user-facing text still says Demiarch" brand_is_demiarch
 check "the loading screen is installed, first in autostart, with ways out" loading_screen_wired
 check "the loading screen fades when ready or at the timeout, and can be turned off" loading_screen_works
 check "nvidia hardware layer has the graphics environment and both monitors" machine_nvidia
@@ -907,7 +938,7 @@ check "Grok Bot is a default app on both desktops (module, autostart, workspace 
 check "the Grok Bot binary is never shipped in the repo" grok_bot_not_shipped
 check "the Grok Bot updater validates the feed, builds as the user and installs with sudo pacman -U" grok_bot_updater
 check "a Grok Bot problem is only a warning" grok_bot_failure_is_soft
-check "a hand-copied update-grok-bot is replaced by the Demiarch one" grok_bot_adopts_old_updater
+check "a hand-copied update-grok-bot is replaced by the demiArch one" grok_bot_adopts_old_updater
 check "matugen colors both desktops from the wallpaper, the default one, or the screen" wallpaper_colors
 check "both desktops get PSY's plugins, standard adds title bars, all guarded" plugins_ok
 

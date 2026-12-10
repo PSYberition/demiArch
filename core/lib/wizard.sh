@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2034  # WIZ_* results are read by install.sh
 # ──────────────────────────────────────────────────────────────────────────────────────────────
-# Demiarch guided installer screens. Plain bash and ANSI codes: the stock Arch ISO has no
+# demiArch guided installer screens. Plain bash and ANSI codes: the stock Arch ISO has no
 # dialog, whiptail, jq or Python. The questions themselves need no network. If an install
 # fails, an optional page can upload a scrubbed copy of the log.
 #
@@ -150,7 +150,7 @@ wiz_page_start() {
   WIZ_CURRENT_STEP=$1
   local title=$2 body=$3 line
   WIZ_BUF=$'\033[H'
-  WIZ_BUF+=$'\033[1;37;44m'"  Demiarch installer"
+  WIZ_BUF+=$'\033[1;37;44m'"  demiArch installer"
   printf -v line '%*s' "$(( WIZ_COLS - 19 ))" ''
   WIZ_BUF+="$line"$'\033[0m\033[K\n\033[K\n'
   WIZ_BUF+="$(wiz_progress_line)"$'\033[K\n\033[K\n'
@@ -390,7 +390,7 @@ wiz_quit_now() {
 wiz_welcome() {
   WIZ_CURRENT_STEP=Welcome
   while true; do
-    wiz_menu Welcome "Welcome to Demiarch" \
+    wiz_menu Welcome "Welcome to demiArch" \
 "This will install Arch Linux on this computer, with a ready-to-use desktop. It only takes a few questions: which drive to use, your time zone and keyboard, and your account.
 
 Nothing is erased or changed until the very last step, where you'll be asked to confirm. You can go back and change any answer first." \
@@ -409,8 +409,8 @@ wiz_screen_drive() {
     items+=("${CANDIDATE_LABELS[i]}|${CANDIDATES[i]} - right now it $(contents "${CANDIDATES[i]}")")
   done
   if (( ${#CANDIDATES[@]} == 1 )); then
-    wiz_menu Drive "Which drive should Demiarch use?" \
-      "This is the only drive Demiarch can use. Everything on it will be erased, but only at the final step." \
+    wiz_menu Drive "Which drive should demiArch use?" \
+      "This is the only drive demiArch can use. Everything on it will be erased, but only at the final step." \
       0 "${items[@]}" || return 1
     WIZ_DISKS=${CANDIDATES[0]}
     return 0
@@ -421,7 +421,7 @@ wiz_screen_drive() {
     [[ " ${DEMIARCH_DISKS:-} " == *" ${CANDIDATES[i]} "* ]] && WIZ_TICKED+="$i "
   done
   [[ -n $WIZ_TICKED ]] || WIZ_TICKED=0
-  if wiz_menu Drive "Which drive should Demiarch use?" \
+  if wiz_menu Drive "Which drive should demiArch use?" \
     "Choose the drive to install onto with the Space bar. Everything on it will be erased, but only at the final step. Tick more than one to join them into a single big drive." \
     0 "${items[@]}"; then
     WIZ_MULTI=0
@@ -690,7 +690,7 @@ $list" 0 \
 $list
 Make sure you have a copy of anything you want to keep." 0 \
       "No, go back|Nothing will be changed" \
-      "Yes, erase it and install Demiarch|This starts the install" || return 1
+      "Yes, erase it and install demiArch|This starts the install" || return 1
   fi
   [[ $WIZ_CHOICE == 1 ]] || return 1
   WIZ_CONFIRMED=1
@@ -824,7 +824,7 @@ wiz_draw_progress() {
   local empty; printf -v empty '%*s' "$(( width - filled ))" ''; empty=${empty// /░}
   last=$(tail -n 40 "$WIZ_LOG" 2>/dev/null | sed -E 's/\x1b\[[0-9;]*[A-Za-z]//g; s/\r/\n/g' \
     | grep -v '^[[:space:]]*$' | tail -n 1 | cut -c "1-$(( WIZ_W - 4 ))" || true)
-  wiz_page_start Install "Installing Demiarch" \
+  wiz_page_start Install "Installing demiArch" \
     "Please keep this computer on and plugged in. This takes a while, and you don't need to do anything."
   WIZ_BUF+=$'  \033[36m'"$bar"$'\033[2m'"$empty"$'\033[0m'"  $(( 100 * now / total ))%"$'\033[K\n\033[K\n'
   for i in "${!WIZ_STAGE_KEYS[@]}"; do
@@ -843,7 +843,7 @@ wiz_draw_progress() {
 wiz_done() {
   [[ -n $WIZ_TICKER_PID ]] && { kill "$WIZ_TICKER_PID" 2>/dev/null || true; WIZ_TICKER_PID=''; }
   WIZ_CURRENT_STEP=Done
-  wiz_menu Done "Demiarch is installed!" \
+  wiz_menu Done "demiArch is installed!" \
 "Everything went well. Remove the USB stick, then restart to start your new computer. Log in with the username and password you chose." 0 \
     "Restart now|Starts your new system" "Stay here|Back to the command line" || WIZ_CHOICE=1
   wiz_leave
@@ -870,7 +870,7 @@ wiz_scrub_log() {
   [[ $changed == 1 ]] && drives=yes
   {
     printf '%s\n' \
-      "Demiarch error log" \
+      "demiArch error log" \
       "Version: $(wiz_version)" \
       "Date: $(date -u '+%Y-%m-%d %H:%M:%S UTC')" \
       "Exit code: $code" \

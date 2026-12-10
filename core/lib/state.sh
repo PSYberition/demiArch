@@ -22,7 +22,7 @@
 # worked out from the links in the account's ~/.config/hypr, and converge writes the file the
 # first time it runs for real.
 #
-# DEMIARCH_DESTDIR puts every system file Demiarch manages under another directory. The tests
+# DEMIARCH_DESTDIR puts every system file demiArch manages under another directory. The tests
 # use it; on a real machine it is empty.
 # ──────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -55,7 +55,7 @@ state_get() {
 # state_text KEY=VALUE...: the whole file, with a header.
 state_text() {
   local pair
-  echo '# Written by Demiarch. demiarch update and demiarch converge read this to know what'
+  echo '# Written by demiArch. demiarch update and demiarch converge read this to know what'
   echo '# this machine is. Change DEMIARCH_PROFILE or DEMIARCH_REF here, or pass --profile and'
   echo '# --ref, to switch.'
   for pair in "$@"; do
@@ -93,7 +93,7 @@ state_set() {
 state_home_of() { getent passwd "$1" 2>/dev/null | cut -d: -f6; }
 
 # state_profile_from_home HOME: standard or tiling, read from where ~/.config/hypr/mode.lua
-# points. Nothing when there is no Demiarch desktop there.
+# points. Nothing when there is no demiArch desktop there.
 state_profile_from_home() {
   local target
   target=$(readlink "$1/.config/hypr/mode.lua" 2>/dev/null) || return 1
@@ -118,7 +118,7 @@ state_detect_user() {
   printf '%s' "$first"
 }
 
-# state_detect_profile USER: from that account's links, else standard when the Demiarch
+# state_detect_profile USER: from that account's links, else standard when the demiArch
 # Hyprland session is installed, else none.
 state_detect_profile() {
   local home

@@ -2,7 +2,7 @@
 # ──────────────────────────────────────────────────────────────────────────────────────────────
 # The default apps' setup steps, sourced by desktop.sh. Each one is a module's setup= and runs
 # on install and on every demiarch converge, so it only changes what differs. A person's own
-# config is never overwritten: a file Demiarch writes the first time is left alone afterwards.
+# config is never overwritten: a file demiArch writes the first time is left alone afterwards.
 # ──────────────────────────────────────────────────────────────────────────────────────────────
 
 # apps_write_once DEST MODE: DEST becomes standard input, only when there is no DEST yet. The
@@ -19,7 +19,7 @@ apps_write_once() {
 }
 
 # ────────────────────────────────────────────────────────────────────────────────── terminal ──
-# desktop_terminal_setup: Ghostty's ~/.config/ghostty/config, which reads Demiarch's settings
+# desktop_terminal_setup: Ghostty's ~/.config/ghostty/config, which reads demiArch's settings
 # (a link, see ghostty.conf) and the wallpaper colors. An install that came with kitty gets
 # Ghostty here on the next converge: the key bindings, the bar and the screensaver follow the
 # links, and kitty stays installed with its own config.
@@ -28,7 +28,7 @@ desktop_terminal_setup() {
   home=$(config_home)
   dst=$home/.config/ghostty/config
   apps_write_once "$dst" 644 <<'CFG'
-# Ghostty settings. Demiarch's defaults (demiarch, a link into the toolbox) and the wallpaper
+# Ghostty settings. demiArch's defaults (demiarch, a link into the toolbox) and the wallpaper
 # colors (matugen, written from the wallpaper) are read first; your own lines below win.
 config-file = ?demiarch
 config-file = ?matugen
@@ -48,7 +48,7 @@ apps_first_copy() {
 # apps_install_pinned NAME VERSION URL SHA256 DEST [SUBDIR]: put one pinned release tarball in
 # the root-owned folder DEST, checked against its SHA-256, unless DEST already has that version
 # (DEST/.demiarch-version). SUBDIR is the folder inside the tarball to use (default: all of it).
-# Nothing here ever updates on its own: a new version is a new pin in a Demiarch release, which
+# Nothing here ever updates on its own: a new version is a new pin in a demiArch release, which
 # demiarch update brings and converge installs. A failed download is a warning, never a failed
 # install, and leaves the old version in place.
 apps_install_pinned() {
@@ -93,7 +93,7 @@ desktop_btop_setup() {
   managed_file "$DEMIARCH_ROOT/packages/btop/demiarch-btop" "$DEMIARCH_DESTDIR/usr/local/bin/demiarch-btop" 755
   apps_first_copy "$DEMIARCH_ROOT/desktops/shared/btop/themes/matugen.theme" "$home/.config/btop/themes/matugen.theme"
   apps_write_once "$home/.config/btop/btop.conf" 644 <<'CFG'
-#? Config file for btop. Demiarch wrote this first copy; btop keeps it up to date from here.
+#? Config file for btop. demiArch wrote this first copy; btop keeps it up to date from here.
 color_theme = "matugen"
 theme_background = True
 truecolor = True
@@ -118,7 +118,7 @@ desktop_nvim_setup() {
 }
 
 # ─────────────────────────────────────────────────────────────────────────────────── spotify ──
-# Spicetify, pinned for this Demiarch release (see packages/spotify.conf). Tested with
+# Spicetify, pinned for this demiArch release (see packages/spotify.conf). Tested with
 # spotify-launcher 0.6.7.
 DEMIARCH_SPICETIFY_VERSION=2.46.7
 DEMIARCH_SPICETIFY_SHA256=be73b8c82c445f0d5425ef6044d5d46330fb7a3413d81031225c71bba55bb3e2
@@ -136,8 +136,8 @@ desktop_spotify_setup() {
     as_root ln -sfn /usr/local/lib/demiarch-spicetify/spicetify "$DEMIARCH_DESTDIR/usr/local/bin/spicetify"
   fi
   managed_file "$DEMIARCH_ROOT/packages/spotify/demiarch-spotify" "$DEMIARCH_DESTDIR/usr/local/bin/demiarch-spotify" 755
-  apps_first_copy "$DEMIARCH_ROOT/desktops/shared/spicetify/Themes/Demiarch/color.ini" \
-    "$home/.config/spicetify/Themes/Demiarch/color.ini"
+  apps_first_copy "$DEMIARCH_ROOT/desktops/shared/spicetify/Themes/demiarch/color.ini" \
+    "$home/.config/spicetify/Themes/demiarch/color.ini"
   return 0
 }
 
@@ -163,13 +163,13 @@ desktop_vesktop_setup() {
   else
     apps_write_once "$settings" 644 <<<'{"enabledThemes": ["midnight-discord.css"]}' >/dev/null
   fi
-  apps_write_once "$marker" 644 <<<'midnight-discord.css turned on by Demiarch' >/dev/null
+  apps_write_once "$marker" 644 <<<'midnight-discord.css turned on by demiArch' >/dev/null
   echo "Vesktop uses the midnight-discord theme"
 }
 
 # ───────────────────────────────────────────────────────────────────────────────────── steam ──
 # Millennium and the Material-Theme skin (berition's, github.com/kuska1/Material-Theme, MIT),
-# pinned for this Demiarch release. Millennium is its official Linux release tarball; the skin
+# pinned for this demiArch release. Millennium is its official Linux release tarball; the skin
 # is one commit's archive. Both checked against these SHA-256s.
 DEMIARCH_MILLENNIUM_VERSION=3.7.0
 DEMIARCH_MILLENNIUM_SHA256=e25d567a7bad89d131b1e9f411fe9e38e880199bc4549f2cfb7a73de4b5cbe7c
@@ -184,7 +184,7 @@ desktop_steam_setup() {
   local home dest=$DEMIARCH_DESTDIR v=$DEMIARCH_MILLENNIUM_VERSION c=$DEMIARCH_STEAM_SKIN_COMMIT
   home=$(config_home)
   if pacman -Qqo /usr/lib/millennium >/dev/null 2>&1; then
-    echo "Millennium comes from a pacman package here, so Demiarch leaves it to pacman"
+    echo "Millennium comes from a pacman package here, so demiArch leaves it to pacman"
   else
     apps_install_pinned Millennium "$v" \
       "https://github.com/SteamClientHomebrew/Millennium/releases/download/v$v/millennium-v$v-linux-x86_64.tar.gz" \

@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # ──────────────────────────────────────────────────────────────────────────────────────────────
-# Demiarch live bootstrap: what the Demiarch USB stick shows after it boots. Nobody has to open
+# demiArch live bootstrap: what the demiArch USB stick shows after it boots. Nobody has to open
 # a shell or type "curl | bash". On tty1 it:
 #
 #   1. gets this computer online (a Wi-Fi picker, or "I plugged in a cable"),
 #   2. sets the clock and refreshes the Arch signing keys, so an old stick still works,
-#   3. downloads the newest Demiarch install.sh (or the one from a chosen release) and runs it.
+#   3. downloads the newest demiArch install.sh (or the one from a chosen release) and runs it.
 #
-# install.sh already downloads the pinned Demiarch release and checks its SHA-256, so this
+# install.sh already downloads the pinned demiArch release and checks its SHA-256, so this
 # stick never contains the installer itself and never needs to be flashed again.
 #
 #   demiarch-live                   guided start (also: demiarch-install)
@@ -175,7 +175,7 @@ live_connect() {
     wifi=$(live_wifi_interfaces | head -n 1)
     if [[ -z $wifi ]]; then
       live_menu Connect "Let's get online" \
-        "This computer isn't connected to the internet, and Demiarch needs it to download the installer. No Wi-Fi adapter was found. If you have a network cable, plug it in now." 0 \
+        "This computer isn't connected to the internet, and demiArch needs it to download the installer. No Wi-Fi adapter was found. If you have a network cable, plug it in now." 0 \
         "Check again|I plugged in a cable" "More options|Restart, power off or open a rescue shell" \
         || return 3
       [[ $WIZ_CHOICE == 1 ]] && return 3
@@ -202,7 +202,7 @@ live_connect() {
     items+=("I plugged in a cable|Check the connection again")
     items+=("More options|Restart, power off or open a rescue shell")
     live_menu Connect "Pick your Wi-Fi network" \
-      "This computer isn't online yet, and Demiarch needs the internet. Choose your Wi-Fi network from the list." \
+      "This computer isn't online yet, and demiArch needs the internet. Choose your Wi-Fi network from the list." \
       0 "${items[@]}" || return 3
     hidden=0
     if (( WIZ_CHOICE < count )); then
@@ -374,7 +374,7 @@ live_download() {
   local url
   url=$(live_installer_url)
   while true; do
-    LIVE_STEP_LABELS=("Downloading the Demiarch installer") LIVE_STEP_STATE=(run)
+    LIVE_STEP_LABELS=("Downloading the demiArch installer") LIVE_STEP_STATE=(run)
     live_show_steps "Getting the installer" \
       "This stick doesn't contain the installer. It downloads the newest one, so it never goes out of date."
     live_log "fetching $url"
@@ -383,7 +383,7 @@ live_download() {
       live_log "installer downloaded, it installs ${LIVE_TAG:-an unknown release}"
       if [[ -n $LIVE_VERSION && -n $LIVE_TAG && $LIVE_TAG != "$LIVE_VERSION" ]]; then
         live_message Download "Which release will be installed" \
-          "You picked $LIVE_VERSION. The installer published with it downloads Demiarch $LIVE_TAG, so that is what you will get. (A release's installer script names the release before it.)" \
+          "You picked $LIVE_VERSION. The installer published with it downloads demiArch $LIVE_TAG, so that is what you will get. (A release's installer script names the release before it.)" \
           Continue
       fi
       return 0
@@ -404,9 +404,9 @@ live_download() {
 live_pick_version() {
   LIVE_STEP=Download
   local tags tag
-  local -a items=("Newest (recommended)|The installer from the main page of Demiarch")
+  local -a items=("Newest (recommended)|The installer from the main page of demiArch")
   LIVE_STEP_LABELS=() LIVE_STEP_STATE=()
-  live_show_steps "Looking up releases" "Asking GitHub for the recent Demiarch releases."
+  live_show_steps "Looking up releases" "Asking GitHub for the recent demiArch releases."
   tags=$(live_list_releases) || tags=''
   for tag in $tags; do items+=("$tag|Use the installer published with this release"); done
   items+=("Type a version|For example v0.1.4")
@@ -451,11 +451,11 @@ live_session() {
 live_welcome() {
   LIVE_STEP=Connect
   [[ -z $LIVE_VERSION ]] || return 0
-  live_menu Connect "Welcome to Demiarch" \
+  live_menu Connect "Welcome to demiArch" \
 "This stick installs Arch Linux with a ready-to-use desktop. It downloads the newest installer from the internet, so it's always up to date.
 
 Nothing on this computer is changed until the last step of the installer, where you confirm." \
-    0 "Install Demiarch|Recommended" \
+    0 "Install demiArch|Recommended" \
     "Advanced: choose a version|Pick an older release instead of the newest" \
     "More options|Restart, power off or open a rescue shell" || return 1
   case $WIZ_CHOICE in
@@ -489,16 +489,16 @@ live_exit_menu() {
   local -a labels actions
   live_ui_init
   if [[ $1 == installed ]]; then
-    title="Demiarch is installed"
+    title="demiArch is installed"
     body="Remove the USB stick, then restart to start your new computer."
     labels=("Reboot|Starts your new system" "Power off|Switch this computer off"
       "Open rescue shell|For people who know Linux"
-      "Start Demiarch installer again|Wipes the chosen drives again after you confirm")
+      "Start demiArch installer again|Wipes the chosen drives again after you confirm")
     actions=(reboot poweroff shell again)
   else
     title="The installer closed"
     body="Nothing is lost: you can start the installer again, or leave. If an install stopped partway, starting it again begins from the beginning."
-    labels=("Start Demiarch installer again|Back to the guided setup"
+    labels=("Start demiArch installer again|Back to the guided setup"
       "Open rescue shell|For people who know Linux" "Reboot|Restart this computer"
       "Power off|Switch this computer off")
     actions=(again shell reboot poweroff)
@@ -517,7 +517,7 @@ live_exit_menu() {
 }
 
 live_usage() {
-  sed -n '/^# Demiarch live bootstrap/,/^# ─/p' "${BASH_SOURCE[0]}" | sed '$d; s/^# \{0,1\}//'
+  sed -n '/^# demiArch live bootstrap/,/^# ─/p' "${BASH_SOURCE[0]}" | sed '$d; s/^# \{0,1\}//'
 }
 
 live_main() {

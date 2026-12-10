@@ -8,14 +8,14 @@
 #   demiarch rebuild --skip-packages  leave packages alone
 #   demiarch rebuild --skip-configs   leave config files alone
 #
-# Rebuild runs the whole of demiarch converge from the Demiarch that is installed now. It
+# Rebuild runs the whole of demiarch converge from the demiArch that is installed now. It
 # downloads nothing from GitHub (packages come from your mirrors, and the pinned downloads some
 # apps use come back only if they are missing) and does not upgrade the system.
 #   - It installs what your saved app choices (DEMIARCH_SKIP_APPS in /etc/demiarch/state.conf,
 #     all apps when it has none) call for and the machine is missing: packages, the 32-bit
 #     graphics libraries for Steam, Millennium and Spicetify at their pinned versions, the
 #     Brave extension policy, the cursor theme, the loading screen.
-#   - It puts every file Demiarch manages back as the release has it. A file you changed is
+#   - It puts every file demiArch manages back as the release has it. A file you changed is
 #     moved to a backup folder first (~/.local/state/demiarch/backups/<time>/), never lost.
 #   - It runs matugen again on the current wallpaper, so every app's colors are regenerated.
 # Your own settings files (Ghostty, Neovim, btop, Vesktop) are not overwritten.
@@ -59,7 +59,7 @@ main() {
     esac
     shift
   done
-  if on_iso; then die "this is the Arch ISO, not an installed system; install Demiarch first"; fi
+  if on_iso; then die "this is the Arch ISO, not an installed system; install demiArch first"; fi
   if [[ $EUID -ne 0 && -z ${DEMIARCH_DRY_RUN:-} && -z ${DEMIARCH_NO_SUDO:-} ]]; then
     command -v sudo >/dev/null || die "this needs root. Run it as root: demiarch rebuild"
     exec sudo "$DEMIARCH_ROOT/bin/demiarch" rebuild "${args[@]}"

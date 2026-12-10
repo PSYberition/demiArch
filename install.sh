@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # ──────────────────────────────────────────────────────────────────────────────────────────────
-# Demiarch bootstrap. On the official Arch ISO:
+# demiArch bootstrap. On the official Arch ISO:
 #
 #   curl -fsSL https://raw.githubusercontent.com/PSYberition/Demiarch/main/install.sh | bash
 #   curl -fsSL https://raw.githubusercontent.com/PSYberition/Demiarch/main/install.sh \
 #     | bash -s -- --dry-run
 #
-# This file is only a downloader. It fetches one pinned release of the Demiarch repo as a
+# This file is only a downloader. It fetches one pinned release of the demiArch repo as a
 # tarball, checks its SHA-256 against the value written below, unpacks it into a temporary
 # directory and runs core/install.sh from it with the same options. Every question, check and
 # warning comes from core/install.sh, which also asks before any disk is erased.
@@ -74,7 +74,7 @@ touched. (A dry run works anywhere: add --dry-run.)"
   local tarball_path=$work_directory/demiarch.tar.gz
   local source_directory=$work_directory/demiarch
 
-  say "Downloading Demiarch $release_tag from $tarball_url"
+  say "Downloading demiArch $release_tag from $tarball_url"
   curl -fsSL --proto '=https,file' --retry 3 -o "$tarball_path" "$tarball_url" \
     || die "could not download $tarball_url"
 
@@ -103,7 +103,7 @@ $actual_sha256. Nothing was changed."
   if [[ -z ${DEMIARCH_TARBALL_URL:-} ]]; then export DEMIARCH_RELEASE=$release_tag; fi
 
   local exit_code=0
-  say "Starting the Demiarch installer"
+  say "Starting the demiArch installer"
   if { : < /dev/tty; } 2>/dev/null; then
     bash "$source_directory/core/install.sh" "$@" < /dev/tty || exit_code=$?
   else

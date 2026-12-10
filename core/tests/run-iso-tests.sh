@@ -115,7 +115,7 @@ reset_site() {
 [
   {
     "tag_name": "iso-latest",
-    "name": "Demiarch netinstall ISO (latest)"
+    "name": "demiArch netinstall ISO (latest)"
   },
   {
     "tag_name": "v0.1.4",
@@ -324,8 +324,8 @@ default_run_fetches_the_newest_install_sh() {
   flow '1\n2\n'
   (( status == 0 )) && grep -q 'site/main/install.sh:' "$work/installer.ran" \
     && log_has "fetching file://$work/site/main/install.sh" && log_has 'it installs v0.1.4' \
-    && called 'systemctl poweroff' && out_has 'Welcome to Demiarch' \
-    && out_has 'Demiarch is installed' && called 'timedatectl set-ntp true' \
+    && called 'systemctl poweroff' && out_has 'Welcome to demiArch' \
+    && out_has 'demiArch is installed' && called 'timedatectl set-ntp true' \
     && called 'pacman -Sy --noconfirm'
 }
 version_flag_fetches_the_tagged_install_sh() {
@@ -333,7 +333,7 @@ version_flag_fetches_the_tagged_install_sh() {
   flow '2\n' --version v0.1.5
   (( status == 0 )) && grep -q 'refs/tags/v0.1.5/install.sh:' "$work/installer.ran" \
     && log_has "fetching file://$work/site/refs/tags/v0.1.5/install.sh" \
-    && log_has 'it installs v0.1.5' && ! out_has 'Welcome to Demiarch'
+    && log_has 'it installs v0.1.5' && ! out_has 'Welcome to demiArch'
 }
 version_without_the_v_is_accepted() {
   reset_site
@@ -374,7 +374,7 @@ older_pin_is_explained_before_it_runs() {
   # --version v0.1.3: the script pins v0.1.2, so a page says so (Enter), then Power off.
   flow '\n2\n' --version v0.1.3
   out_has 'Which release will be installed' && out_has 'You picked v0.1.3' \
-    && tr -s ' \n' ' ' < "$work/out.txt" | grep -qF 'downloads Demiarch v0.1.2,'
+    && tr -s ' \n' ' ' < "$work/out.txt" | grep -qF 'downloads demiArch v0.1.2,'
 }
 newest_run_shows_no_release_notice() {
   reset_site
@@ -412,7 +412,7 @@ installer_that_fails_ends_in_the_exit_menu() {
   reset_site
   fake_installer "$work/site/main/install.sh" 1 v0.1.4 no
   flow '1\n4\n'
-  out_has 'The installer closed' && ! out_has 'Demiarch is installed' \
+  out_has 'The installer closed' && ! out_has 'demiArch is installed' \
     && called 'systemctl poweroff' && ! called 'systemctl reboot'
 }
 installer_quit_without_finishing_is_not_a_success() {
@@ -426,7 +426,7 @@ exit_menu_start_again_runs_the_installer_again() {
   fake_installer "$work/site/main/install.sh" 1 v0.1.4 no
   # Welcome 1, installer fails, menu 1 = start again: welcome 1 again, then power off (4).
   flow '1\n1\n1\n4\n'
-  [[ $(grep -c 'Welcome to Demiarch' "$work/out.txt") == 2 ]] && called 'systemctl poweroff'
+  [[ $(grep -c 'Welcome to demiArch' "$work/out.txt") == 2 ]] && called 'systemctl poweroff'
 }
 exit_menu_rescue_shell_returns_to_the_prompt() {
   reset_site
@@ -438,13 +438,13 @@ exit_menu_rescue_shell_returns_to_the_prompt() {
 exit_menu_after_success_puts_restart_first() {
   reset_site
   flow '1\n1\n'
-  out_has 'Demiarch is installed' && called 'systemctl reboot'
+  out_has 'demiArch is installed' && called 'systemctl reboot'
 }
 exit_menu_in_the_closed_list_names_all_four_ways_out() {
   reset_site
   fake_installer "$work/site/main/install.sh" 1 v0.1.4 no
   flow '1\n4\n'
-  out_has 'Start Demiarch installer again' && out_has 'Open rescue shell' \
+  out_has 'Start demiArch installer again' && out_has 'Open rescue shell' \
     && out_has 'Reboot' && out_has 'Power off'
 }
 esc_does_not_trap_the_exit_menu() {
@@ -466,7 +466,7 @@ full_screen_welcome_page() {
     live_ui_init; live_welcome; rc=$?; live_ui_leave; exit "$rc" ) > "$work/out.txt" 2>&1 \
     || return 1
   sed -E 's/\x1b\[H/\n=====PAGE=====\n/g; s/\x1b\[[0-9;?]*[A-Za-z]//g' "$work/raw" > "$work/screens.txt"
-  grep -qF 'Welcome to Demiarch' "$work/screens.txt" && grep -qF 'Install Demiarch' "$work/screens.txt" \
+  grep -qF 'Welcome to demiArch' "$work/screens.txt" && grep -qF 'Install demiArch' "$work/screens.txt" \
     && grep -qF 'Advanced: choose a version' "$work/screens.txt" \
     && grep -qF '● Connect' "$work/screens.txt" && grep -qF '○ Get ready' "$work/screens.txt" \
     && grep -qF 'Nothing on this computer is changed' "$work/screens.txt"
@@ -474,14 +474,14 @@ full_screen_welcome_page() {
 full_screen_run_ends_on_the_done_page() {
   reset_site
   # A file replays from its start for every page set (a real keyboard does not), so one Enter
-  # is both "Install Demiarch" and, on the last page, "Reboot".
+  # is both "Install demiArch" and, on the last page, "Reboot".
   printf '%s' "$ENTER" > "$work/keys"; : > "$work/raw"
   status=0; rm -f "$work/system.calls"
   ( source "$live"; prepare; LIVE_PLAIN=0
     DEMIARCH_TUI_IN=$work/keys DEMIARCH_TUI_OUT=$work/raw
     live_main ) > "$work/out.txt" 2>&1 || status=$?
   sed -E 's/\x1b\[H/\n=====PAGE=====\n/g; s/\x1b\[[0-9;?]*[A-Za-z]//g' "$work/raw" > "$work/screens.txt"
-  (( status == 0 )) && grep -qF 'Demiarch is installed' "$work/screens.txt" \
+  (( status == 0 )) && grep -qF 'demiArch is installed' "$work/screens.txt" \
     && grep -qF 'Power off' "$work/screens.txt" && called 'systemctl reboot'
 }
 
@@ -525,7 +525,7 @@ tty1_autologin_is_not_replaced() {
 branding_is_complete() {
   ( declare -A file_permissions=(); source "$repo/iso/profiledef.sh"
     [[ $iso_name == demiarch-netinstall && $iso_label =~ ^DEMIARCH_[0-9]{6}$ ]] \
-      && [[ $iso_publisher == Demiarch* && $iso_application == *netinstall* ]] \
+      && [[ $iso_publisher == demiArch* && $iso_application == *netinstall* ]] \
       && [[ ${file_permissions[/usr/local/bin/demiarch-live]} == 0:0:755 ]] )
 }
 build_check_only_passes() {
@@ -564,15 +564,15 @@ EOF
   printf '[options]\n#DisableSandbox\n' > "$releng/pacman.conf"
   bash "$repo/iso/build.sh" --releng "$releng" --stage-only "$stage" --no-sandbox \
     > "$work/out.txt" 2>&1 || return 1
-  grep -qxF 'MENU TITLE Demiarch' "$stage/syslinux/archiso_head.cfg" \
-    && grep -qF 'MENU LABEL Demiarch Installer (%ARCH%, BIOS)' "$stage/syslinux/archiso_sys-linux.cfg" \
-    && grep -qF 'Demiarch Installer with speech (screen reader) (%ARCH%, BIOS)' \
+  grep -qxF 'MENU TITLE demiArch' "$stage/syslinux/archiso_head.cfg" \
+    && grep -qF 'MENU LABEL demiArch Installer (%ARCH%, BIOS)' "$stage/syslinux/archiso_sys-linux.cfg" \
+    && grep -qF 'demiArch Installer with speech (screen reader) (%ARCH%, BIOS)' \
       "$stage/syslinux/archiso_sys-linux.cfg" \
     && grep -qF 'APPEND archisobasedir=%INSTALL_DIR% %KERNEL_PARAMS%' \
       "$stage/syslinux/archiso_sys-linux.cfg" \
-    && grep -qF 'title    Demiarch Installer (%ARCH%, UEFI)' \
+    && grep -qF 'title    demiArch Installer (%ARCH%, UEFI)' \
       "$stage/efiboot/loader/entries/01-archiso-linux.conf" \
-    && grep -qF 'menuentry "Demiarch Installer (%ARCH%, ${archiso_platform})"' "$stage/grub/grub.cfg" \
+    && grep -qF 'menuentry "demiArch Installer (%ARCH%, ${archiso_platform})"' "$stage/grub/grub.cfg" \
     && ! grep -rqF 'Arch Linux install medium' "$stage" \
     && grep -qxF 'DisableSandbox' "$stage/pacman.conf" \
     && grep -qF 'iso_name="demiarch-netinstall"' "$stage/profiledef.sh" \

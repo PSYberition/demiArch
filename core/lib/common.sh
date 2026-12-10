@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # ──────────────────────────────────────────────────────────────────────────────────────────────
-# Demiarch shared helpers. Every tool sources this file first:
+# demiArch shared helpers. Every tool sources this file first:
 #   source "$DEMIARCH_ROOT/lib/common.sh"
 # ──────────────────────────────────────────────────────────────────────────────────────────────
 

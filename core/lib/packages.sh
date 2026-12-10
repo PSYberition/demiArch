@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # ──────────────────────────────────────────────────────────────────────────────────────────────
-# Demiarch package helpers. Source after common.sh:
+# demiArch package helpers. Source after common.sh:
 #   source "$DEMIARCH_ROOT/lib/packages.sh"
 #
 # A package module is a small .conf file in core/packages/, plain key=value lines:

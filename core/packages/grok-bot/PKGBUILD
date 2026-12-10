@@ -1,4 +1,4 @@
-# Vendored by Demiarch from the grok-bot-bin packaging (credits below). Nothing here is
+# Vendored by demiArch from the grok-bot-bin packaging (credits below). Nothing here is
 # fetched from the AUR, and the Grok Bot binary is never stored in this repository: the
 # official .deb is downloaded from Cursor's servers when a machine builds the package, by
 # demiarch-grok-bot-update, which fills in pkgver, _commit and the .deb checksum in a copy

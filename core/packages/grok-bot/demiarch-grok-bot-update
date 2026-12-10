@@ -23,7 +23,7 @@
 # the callers carry on. The Grok Bot binary itself is never part of this repository.
 #
 # An update-grok-bot copied in by hand (the same tool, ~/.local/bin/update-grok-bot) is
-# replaced by a link to this one, with the old file kept in the Demiarch backup folder. It
+# replaced by a link to this one, with the old file kept in the demiArch backup folder. It
 # builds the same package name, so pacman sees one package either way.
 # DEMIARCH_DRY_RUN=1 only says what would happen.
 # ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -105,7 +105,7 @@ adopt_old_updater() {
   grep -q 'grok-bot-bin' "$old" 2>/dev/null || return 0
   if [[ -n ${DEMIARCH_DRY_RUN:-} ]]; then echo "would replace $old with a link to this updater"; return 0; fi
   managed_link "$here/demiarch-grok-bot-update" "$old"
-  ok "update-grok-bot now runs the Demiarch updater (the old copy is in the backup folder)"
+  ok "update-grok-bot now runs the demiArch updater (the old copy is in the backup folder)"
 }
 
 main() {

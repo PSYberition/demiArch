@@ -3,7 +3,7 @@
 # The same setup as berition: Hyprland borders, the terminal, the bar, notifications, the
 # launcher, hyprtoolkit dialogs and the Brave Origin toolbar all follow the wallpaper.
 #
-# Template paths are relative to this file. Demiarch links it and the templates from its
+# Template paths are relative to this file. demiArch links it and the templates from its
 # toolbox; copy them here as real files to make your own changes (demiarch converge then backs
 # your copy up and puts the link back, so keep a note of what you changed).
 [config]
@@ -63,7 +63,7 @@ post_hook = 'pkill -USR1 -x nvim || true'
 
 [templates.spicetify]
 input_path = './templates/spicetify.ini'
-output_path = '~/.config/spicetify/Themes/Demiarch/color.ini'
+output_path = '~/.config/spicetify/Themes/demiarch/color.ini'
 post_hook = 'demiarch-spotify colors >/dev/null 2>&1 || true'
 
 # Steam (Millennium's Material-Theme): written outside Steam's folders, which Steam creates

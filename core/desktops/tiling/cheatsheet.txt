@@ -1,4 +1,4 @@
-Demiarch keys (tiling desktop)
+demiArch keys (tiling desktop)
 
 The Windows key is called Super. Hold it, then tap the other key.
 
@@ -26,7 +26,7 @@ The Windows key is called Super. Hold it, then tap the other key.
   Super + Shift + B  hide or show the bar
   Print              screenshot (Super + Shift + S, Super + Alt + S): drag an area
   Super + Alt + B    next wallpaper from Pictures/wallpapers; the colors follow it
-                     (empty folder: the Demiarch wallpaper)
+                     (empty folder: the demiArch wallpaper)
   Super + Alt + C    take the colors from what is on the screen
   Super + /          show this list
 

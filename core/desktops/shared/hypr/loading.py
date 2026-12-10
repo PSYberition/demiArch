@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The Demiarch login loading screen: the dA mark on the wallpaper colors, fullscreen on every
+"""The demiArch login loading screen: the dA mark on the wallpaper colors, fullscreen on every
 screen, as a GTK layer-shell overlay. loading.sh starts it and decides when the desktop is ready.
 
   SIGUSR1 / SIGTERM   fade out and exit

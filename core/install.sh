@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ──────────────────────────────────────────────────────────────────────────────────────────────
-# Demiarch base installer. Run from the official Arch ISO as root, from a copy of the repo:
+# demiArch base installer. Run from the official Arch ISO as root, from a copy of the repo:
 #
 #   bash core/install.sh             install
 #   bash core/install.sh --dry-run   read this computer, print the whole plan, change nothing
@@ -14,7 +14,7 @@
 # Processor microcode and graphics drivers are chosen from detected hardware (core/lib/
 # hardware.sh), and what was detected is saved in the new system as /etc/demiarch/hardware.conf.
 #
-# WARNING: this always erases every disk you pick, completely. Demiarch never keeps or reuses
+# WARNING: this always erases every disk you pick, completely. demiArch never keeps or reuses
 # old partitions and never installs next to another system, so back up anything you want to
 # keep first. It refuses to run anywhere but the Arch ISO.
 #
@@ -138,12 +138,12 @@ fi
 [[ -z ${DEMIARCH_SYSROOT:-} || -n $DRY_RUN ]] \
   || die "DEMIARCH_SYSROOT is only for dry runs; unset it to install"
 
-# Hardware detection is shared with the Demiarch toolbox, so this needs the rest of the repo.
+# Hardware detection is shared with the demiArch toolbox, so this needs the rest of the repo.
 # This file lives in core/, so the repo is one level up.
 REPOSITORY_DIRECTORY=$(cd "$(dirname "${BASH_SOURCE[0]:-.}")/.." && pwd)
 HARDWARE_LIBRARY=$REPOSITORY_DIRECTORY/core/lib/hardware.sh
 [[ -r $HARDWARE_LIBRARY ]] || die "$HARDWARE_LIBRARY is missing. Run core/install.sh from a \
-full copy of the Demiarch repo, or use the install.sh bootstrap at the repo root."
+full copy of the demiArch repo, or use the install.sh bootstrap at the repo root."
 # shellcheck source=core/lib/hardware.sh
 source "$HARDWARE_LIBRARY"
 # The pacman helpers, for switching on multilib. They use the die and warn defined above.
@@ -298,13 +298,13 @@ if [[ -n $USE_TUI ]]; then
 else
 cat <<'WELCOME'
 
-  Welcome to Demiarch.
+  Welcome to demiArch.
 
   This installs Arch Linux on this computer. It asks a few questions, shows you exactly
   what it is about to do, and only then starts. Nothing is changed before you say so.
   You can stop at any time with Ctrl+C.
 
-  Demiarch always uses whole drives: the drives you pick are completely erased.
+  demiArch always uses whole drives: the drives you pick are completely erased.
 
 WELCOME
 fi
@@ -341,7 +341,7 @@ fi
 # written to, and never the USB stick the installer itself is running from. USB and other
 # removable drives (SD cards, card readers) are hidden for now, so the installer stick or a
 # backup drive can't be picked by mistake.
-log "Which drive should Demiarch use?"
+log "Which drive should demiArch use?"
 live_disk=''
 if hardware_on_real_root; then
   live_device=$(findmnt -no SOURCE /run/archiso/bootmnt 2>/dev/null || true)
@@ -434,7 +434,7 @@ for disk in "${DISKS[@]}"; do
     [[ ${CANDIDATES[index]} == "$disk" ]] || continue
     found=$index
   done
-  [[ $HIDDEN_REMOVABLE != *" $disk "* ]] || die "$disk is a USB or removable drive. Demiarch \
+  [[ $HIDDEN_REMOVABLE != *" $disk "* ]] || die "$disk is a USB or removable drive. demiArch \
 doesn't install onto those for now; pick an internal drive: ${CANDIDATES[*]}"
   [[ -n $found ]] || die "$disk is not a drive that can be installed onto. Use a whole drive \
 from this list: ${CANDIDATES[*]}"
@@ -575,7 +575,7 @@ fi
 SUBVOLUMES=(@ @home @log @pkg @snapshots)
 
 # Only what is needed to boot and to log in comfortably goes in here, plus the microcode and
-# graphics drivers this computer needs. Everything else is installed later by Demiarch itself.
+# graphics drivers this computer needs. Everything else is installed later by demiArch itself.
 PACKAGES=(
   base linux
   limine efibootmgr
@@ -826,7 +826,7 @@ CHROOT
 # ────────────────────────────────────────────────────────────────────────────────── demiarch ──
 # The detected hardware, and the toolbox itself, so every demiarch tool works from the first
 # boot without the internet.
-log "Saving the hardware file and the Demiarch toolbox"
+log "Saving the hardware file and the demiArch toolbox"
 install -d /mnt/etc/demiarch
 hardware_conf > /mnt/etc/demiarch/hardware.conf
 if [[ -n ${DEMIARCH_LOCAL_CONF:-} ]]; then

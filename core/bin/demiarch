@@ -73,7 +73,7 @@ cmd_menu() {
   while true; do
     clear 2>/dev/null || true
     printf '\n'
-    if ! ui_menu "Demiarch $(demiarch_version)" "What would you like to do?" "${items[@]}"; then break; fi
+    if ! ui_menu "demiArch $(demiarch_version)" "What would you like to do?" "${items[@]}"; then break; fi
     [[ -n ${ids[MENU_CHOICE]} ]] || break
     clear 2>/dev/null || true
     # A tool that fails must not close the menu, so run it with errors allowed.

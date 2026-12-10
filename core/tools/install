@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # title: Install
-# summary: Install packages and applications from the Demiarch package modules
+# summary: Install packages and applications from the demiArch package modules
 # order: 10
 # ──────────────────────────────────────────────────────────────────────────────────────────────
 #   demiarch install               pick a package module from a menu
@@ -88,7 +88,7 @@ main() {
   if on_iso; then
     warn "this is the Arch ISO, not an installed system; packages installed here are lost \
 on reboot"
-    die "run Demiarch's install.sh to install the base system first"
+    die "run demiArch's install.sh to install the base system first"
   fi
 
   local rc=0

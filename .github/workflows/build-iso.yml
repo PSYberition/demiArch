@@ -1,4 +1,4 @@
-# Builds the Demiarch netinstall ISO on GitHub's free runners ($0 for a public repository).
+# Builds the demiArch netinstall ISO on GitHub's free runners ($0 for a public repository).
 #
 #   * Run it by hand from the Actions tab ("Run workflow"). Tick "publish_release" to also
 #     publish the ISO to the rolling iso-latest release, the one stable download link.
@@ -111,8 +111,8 @@ jobs:
           sha256sum demiarch-netinstall-x86_64.iso > demiarch-netinstall-x86_64.iso.sha256
           sum=$(cut -d' ' -f1 demiarch-netinstall-x86_64.iso.sha256)
           cat > notes.md <<EOF
-          The Demiarch universal netinstall ISO. Flash it to a USB stick, boot it, and follow
-          the pages. It downloads the newest Demiarch installer, so you do not need a new
+          The demiArch universal netinstall ISO. Flash it to a USB stick, boot it, and follow
+          the pages. It downloads the newest demiArch installer, so you do not need a new
           stick for every release. This release is rebuilt every quarter and on request, and
           its files are replaced each time.
 
@@ -129,7 +129,7 @@ jobs:
             gh release edit iso-latest --notes-file notes.md --latest=false
           else
             gh release create iso-latest --target "${GITHUB_SHA}" --latest=false \
-              --title "Demiarch netinstall ISO (latest)" --notes-file notes.md
+              --title "demiArch netinstall ISO (latest)" --notes-file notes.md
           fi
           gh release upload iso-latest --clobber \
             demiarch-netinstall-x86_64.iso demiarch-netinstall-x86_64.iso.sha256

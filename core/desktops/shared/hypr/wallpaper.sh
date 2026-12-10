@@ -4,7 +4,7 @@
 # the bar, notifications, the launcher, the Brave Origin toolbar).
 #
 #   wallpaper.sh start    at login: the next wallpaper from the folder, or, with an empty
-#                         folder, the Demiarch default wallpaper and its colors
+#                         folder, the demiArch default wallpaper and its colors
 #   wallpaper.sh next     show the next wallpaper and take its colors (Super+Alt+B)
 #   wallpaper.sh screen   take the colors from a picture of the screen (Super+Alt+C)
 #   wallpaper.sh colors FILE   take the colors from one picture or video
@@ -24,7 +24,7 @@ state=${XDG_STATE_HOME:-$HOME/.local/state}/demiarch
 cache=${XDG_CACHE_HOME:-$HOME/.cache}/demiarch
 mkdir -p "$state" "$cache"
 
-say() { notify-send -a Demiarch "Wallpaper" "$1" 2>/dev/null || echo "$1" >&2; }
+say() { notify-send -a demiArch "Wallpaper" "$1" 2>/dev/null || echo "$1" >&2; }
 
 # colors FILE: one frame of FILE (a picture, or a video's first frame) through matugen.
 colors() {
@@ -132,7 +132,7 @@ case ${1:-next} in
       colors "$file"
       show "$file"
     elif [[ -f $default ]]; then
-      # Nothing in the folder yet: the Demiarch default wallpaper and its colors.
+      # Nothing in the folder yet: the demiArch default wallpaper and its colors.
       colors "$default"
       show "$default"
     else

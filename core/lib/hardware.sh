@@ -1,8 +1,8 @@
 # shellcheck shell=bash
 # ──────────────────────────────────────────────────────────────────────────────────────────────
-# Demiarch hardware detection. Plain bash reading /sys and /proc, so it works the same on the
+# demiArch hardware detection. Plain bash reading /sys and /proc, so it works the same on the
 # Arch ISO and on an installed system, without root. The hardware tool and install.sh both use
-# it, and it needs no other Demiarch file:
+# it, and it needs no other demiArch file:
 #
 #   source "$DEMIARCH_ROOT/lib/hardware.sh"
 #   hardware_detect      fill the HW_* variables below from this machine
@@ -241,7 +241,7 @@ hardware_detect_gpus() {
 }
 
 # hardware_detect_kernels: the kernel packages installed, such as "linux linux-lts". The Arch
-# ISO runs linux, and so does a fresh Demiarch install.
+# ISO runs linux, and so does a fresh demiArch install.
 hardware_detect_kernels() {
   local base name
   HW_KERNELS=''
@@ -540,7 +540,7 @@ hardware_conf() {
   local index number
   cat <<'HEADER'
 # ──────────────────────────────────────────────────────────────────────────────────────────────
-# Demiarch hardware file: what was detected on this machine. It is generated, so don't edit it;
+# demiArch hardware file: what was detected on this machine. It is generated, so don't edit it;
 # run "demiarch hardware --write" again instead. Personal choices belong in local.conf.
 # ──────────────────────────────────────────────────────────────────────────────────────────────
 HEADER

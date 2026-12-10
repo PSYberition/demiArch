@@ -1,4 +1,4 @@
--- Demiarch Hyprland. The session loads this one file; each line pulls in one small layer,
+-- demiArch Hyprland. The session loads this one file; each line pulls in one small layer,
 -- so any layer can be read or changed on its own. Hyprland 0.57+ reads Lua configs only.
 --
 --   hardware   generated on this computer: graphics variables, monitors, keymap

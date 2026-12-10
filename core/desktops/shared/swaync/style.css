@@ -1,4 +1,4 @@
-/* Demiarch notifications. Builds on swaync's default style. The colors come from the
+/* demiArch notifications. Builds on swaync's default style. The colors come from the
    wallpaper: matugen writes colors.css next to this file (~/.config/swaync/colors.css); until it
    first runs, colors.css holds PSY's berition palette. */
 @import "colors.css";

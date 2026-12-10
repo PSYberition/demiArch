@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ──────────────────────────────────────────────────────────────────────────────────────────────
 # Live check of the AUR resolver. Needs the internet. It walks every dependency of every AUR
-# package a Demiarch module asks for, through the real AUR RPC v5, and checks that each one is
+# package a demiArch module asks for, through the real AUR RPC v5, and checks that each one is
 # either in an official Arch repository (core, extra or multilib, read from the mirror's
 # databases) or resolves to a real AUR PackageBase that has a PKGBUILD.
 #

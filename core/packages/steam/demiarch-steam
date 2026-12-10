@@ -3,7 +3,7 @@
 # colors. Millennium hooks Steam through its preload bootstraps in Steam's own folders, which
 # exist only after Steam's first self-update. So the first start is plain Steam (it says so),
 # and from the next start on the hooks, the skin and the colors are put in place here, every
-# time, in case a Steam update replaced them. Millennium and the skin are pinned by Demiarch
+# time, in case a Steam update replaced them. Millennium and the skin are pinned by demiArch
 # (lib/apps.sh); their own update checks are switched off here at every start.
 #
 #   demiarch-steam [steam options]   set up Millennium if Steam is ready, then start Steam
@@ -34,7 +34,7 @@ setup() {
   ln -sfn "$millennium/libmillennium_bootstrap_hhx64.so" "$root/ubuntu12_64/libXtst.so.6"
   ln -sfn "$millennium/libmillennium_hhx64.so"           "$root/ubuntu12_64/libmillennium_hhx64.so"
   ln -sfn "/run/host$millennium/libmillennium_bootstrap_x64.so" "$root/steamrt64/libXtst.so.6"
-  # The pinned skin, replaced when Demiarch pins a new one.
+  # The pinned skin, replaced when demiArch pins a new one.
   if [[ -d $skin_source && $(cat "$skin/.demiarch-version" 2>/dev/null) != "$(cat "$skin_source/.demiarch-version" 2>/dev/null)" ]]; then
     rm -rf "$skin"
     mkdir -p "${skin%/*}"
@@ -42,7 +42,7 @@ setup() {
     chmod -R u+w "$skin"
   fi
   put_colors
-  # Updates come from Demiarch, not from Millennium.
+  # Updates come from demiArch, not from Millennium.
   if [[ -f $config ]] && command -v jq >/dev/null; then
     local tmp
     tmp=$(mktemp)
@@ -58,6 +58,6 @@ case ${1:-} in
 esac
 
 if ! setup && ! steam_ready; then
-  notify-send Steam "Steam is setting itself up. The Demiarch theme is there from the next start." 2>/dev/null || true
+  notify-send Steam "Steam is setting itself up. The demiArch theme is there from the next start." 2>/dev/null || true
 fi
 exec "${DEMIARCH_STEAM_BIN:-/usr/bin/steam}" "$@"
