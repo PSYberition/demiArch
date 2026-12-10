@@ -453,9 +453,16 @@ os_release_is_demiarch() {
 
 # No user-facing text still says Demiarch: the brand is demiArch; only URLs, the lowercase command,
 # files and packages keep the old spelling (and archive folder names GitHub gives the repo).
+# Every GitHub URL uses the new repo name (URLs are case-insensitive, so old installs still work).
+repo_urls_are_demiarch() {
+  ! grep -rIn 'PSYberition/Demiarch' "$repo/.." --exclude-dir=.git --exclude-dir=fixtures \
+    | grep -v 'run-desktop-tests.sh' | grep -q . \
+    && grep -q 'PSYberition/demiArch' "$repo/lib/state.sh"
+}
+
 brand_is_demiarch() {
   ! grep -rIn 'Demiarch' "$repo/.." --exclude-dir=.git --exclude-dir=fixtures \
-    | grep -v 'run-desktop-tests.sh\|PSYberition/Demiarch\|Demiarch-test\|Demiarch-main\|Demiarch-0\.' | grep -q .
+    | grep -v 'run-desktop-tests.sh\|Demiarch-test\|Demiarch-0\.' | grep -q .
 }
 
 rules_cover_everyday_apps() {
@@ -925,6 +932,7 @@ check "berition's keys that fit demiArch are on both desktops" berition_keys_sha
 check "wobbly windows on with berition's settings, tiled windows excluded" wobbly_windows_like_berition
 check "/etc/os-release says demiArch and keeps ID=arch" os_release_is_demiarch
 check "no user-facing text still says Demiarch" brand_is_demiarch
+check "every repo URL points at PSYberition/demiArch" repo_urls_are_demiarch
 check "the loading screen is installed, first in autostart, with ways out" loading_screen_wired
 check "the loading screen fades when ready or at the timeout, and can be turned off" loading_screen_works
 check "nvidia hardware layer has the graphics environment and both monitors" machine_nvidia
