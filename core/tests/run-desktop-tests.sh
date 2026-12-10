@@ -661,6 +661,38 @@ for key in ("height", "spacing", "margin-left", "margin-right", "layer"):
     && grep -q '"hyprland/workspaces"' "$repo/desktops/tiling/waybar.jsonc"
 }
 
+# The standard desktop's two bars are transparent, and each module group is its own floating
+# pill: top centre clock, top right power, bottom left Apps, bottom centre open windows, bottom
+# right tray and status. The empty top left group (future hamburger menu) and an empty taskbar
+# get no pill, and the tiling desktop's bar keeps its full background.
+floating_pills_ok() {
+  local css=$repo/desktops/shared/waybar/style.css cfg=$repo/desktops/standard/waybar.jsonc
+  local windows pills sel
+  grep -q '"name": "standard-top"' "$cfg" && grep -q '"name": "standard-bottom"' "$cfg" || return 1
+  ! grep -q '"name"' "$repo/desktops/tiling/waybar.jsonc" || return 1
+  windows=$(sed -n '/^window#waybar\.standard-top,$/,/^}/p' "$css")
+  grep -q 'window#waybar.standard-bottom {' <<< "$windows" || return 1
+  grep -q 'background: transparent;' <<< "$windows" || return 1
+  grep -q 'border: none;' <<< "$windows" || return 1
+  pills=$(awk '/^window#waybar.standard-top .modules-center,$/ { on = 1 } on { print } on && /^}/ { exit }' "$css")
+  for sel in 'window#waybar.standard-top .modules-right,' \
+    'window#waybar.standard-bottom .modules-left,' \
+    'window#waybar.standard-bottom .modules-right,' \
+    'window#waybar.standard-bottom #taskbar {'; do
+    grep -qF "$sel" <<< "$pills" || return 1
+  done
+  grep -q 'background: alpha(@surface, 0.88);' <<< "$pills" || return 1
+  grep -q 'border: 2px solid alpha(@primary, 0.35);' <<< "$pills" || return 1
+  grep -q 'border-radius: 10px;' <<< "$pills" || return 1
+  # No pill for the empty top left group.
+  ! grep -q 'standard-top .modules-left' "$css" || return 1
+  # No pill for the bottom centre taskbar while no window is open.
+  sed -n '/^window#waybar\.standard-bottom #taskbar\.empty {$/,/^}/p' "$css" \
+    | grep -q 'background: transparent;' || return 1
+  # The shared full-bar style is unchanged for the tiling desktop.
+  sed -n '/^window#waybar {$/,/^}/p' "$css" | grep -q 'background: alpha(@surface, 0.88);'
+}
+
 # native is the old name of tiling and still works.
 native_means_tiling() {
   [[ $(desktop_profile_name native) == tiling ]] \
@@ -1082,6 +1114,7 @@ check "a laptop hardware layer uses the keymap and reverses touchpad scrolling" 
 check "vim is not a module, so install would fall back to pacman" names_dispatch
 check "waybar and swaync replace HyprPanel, and desktop modules use only vetted AUR packages" waybar_replaces_hyprpanel
 check "the bar and notification configs are valid, standard is a taskbar" bars_ok
+check "standard bars are transparent with a floating pill per module group" floating_pills_ok
 check "native still works and means tiling" native_means_tiling
 check "a dry run links every file and writes the hardware layer" dry_run_links
 check "the desktops use ly instead of SDDM" ly_replaces_sddm

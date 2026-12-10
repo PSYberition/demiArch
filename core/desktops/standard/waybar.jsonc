@@ -1,10 +1,10 @@
-// Standard desktop: two bars. The top bar has the clock in the middle and the power button on
-// the right; its top left is left empty for a future hamburger menu. The bottom bar is the
-// taskbar: the Apps button on the left, open windows centred, and the tray and status icons on
-// the right.
+// Standard desktop: two transparent bars whose module groups are styled as separate floating
+// pills in style.css (top centre clock, top right power, bottom left Apps, bottom centre open
+// windows, bottom right tray and status). The top left is left empty for a future hamburger
+// menu and gets no pill.
 [
   {
-    "name": "top",
+    "name": "standard-top",
     "layer": "top",
     "height": 44,
     "spacing": 6,
@@ -32,7 +32,7 @@
     }
   },
   {
-    "name": "bottom",
+    "name": "standard-bottom",
     "layer": "top",
     "height": 44,
     "spacing": 6,

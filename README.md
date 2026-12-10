@@ -68,7 +68,8 @@ The installer offers three options:
 - **Standard desktop** (the default) — floating windows, Alt+Tab, and a
   taskbar along the bottom (apps, open windows centred, tray, sound, Wi-Fi,
   Bluetooth, and notifications) and a top bar (clock in the middle, power on
-  the right). Familiar if you have used Windows or a typical desktop Linux.
+  the right), shown as separate floating pills: Apps, open windows and
+  status along the bottom, clock and power along the top. Familiar if you have used Windows or a typical desktop Linux.
 - **Tiling desktop** — windows arranged side by side and driven from the
   keyboard, with a bar along the top. Super+Shift+B hides or shows the bar (Super+B opens Brave Origin).
 - **No desktop** — the base system only, with a text login.
