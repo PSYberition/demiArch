@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# title: Rebuild
+# summary: Make this machine match the installed release again, no download
+# order: 35
+# ──────────────────────────────────────────────────────────────────────────────────────────────
+#   demiarch rebuild                  converge from the release that is installed, then re-theme
+#   demiarch rebuild --dry-run        say what would change, change nothing
+#   demiarch rebuild --skip-packages  leave packages alone
+#   demiarch rebuild --skip-configs   leave config files alone
+#
+# Rebuild runs the whole of demiarch converge from the Demiarch that is installed now. It
+# downloads nothing from GitHub (packages come from your mirrors, and the pinned downloads some
+# apps use come back only if they are missing) and does not upgrade the system.
+#   - It installs what your saved app choices (DEMIARCH_SKIP_APPS in /etc/demiarch/state.conf,
+#     all apps when it has none) call for and the machine is missing: packages, the 32-bit
+#     graphics libraries for Steam, Millennium and Spicetify at their pinned versions, the
+#     Brave extension policy, the cursor theme, the loading screen.
+#   - It puts every file Demiarch manages back as the release has it. A file you changed is
+#     moved to a backup folder first (~/.local/state/demiarch/backups/<time>/), never lost.
+#   - It runs matugen again on the current wallpaper, so every app's colors are regenerated.
+# Your own settings files (Ghostty, Neovim, btop, Vesktop) are not overwritten.
+#
+# demiarch update is "fetch the latest release, upgrade the system, then rebuild". It needs
+# root and asks for sudo; a dry run does not.
+# ──────────────────────────────────────────────────────────────────────────────────────────────
+set -euo pipefail
+source "$DEMIARCH_ROOT/lib/common.sh"
+source "$DEMIARCH_ROOT/lib/packages.sh"
+source "$DEMIARCH_ROOT/lib/state.sh"
+
+usage() { awk '/^# ─/ { n++; next } n == 1 { sub(/^# ?/, ""); print } n > 1 { exit }' "$0"; }
+
+# retheme: matugen again on the wallpaper shown last, as the account (never as root).
+retheme() {
+  local user home script
+  user=$(state_get DEMIARCH_USER 2>/dev/null || true)
+  [[ -n $user ]] || return 0
+  home=$(config_home "$user" 2>/dev/null) || return 0
+  script=$home/.config/hypr/wallpaper.sh
+  [[ -x $script ]] || return 0
+  log "Colors"
+  if [[ -n ${DEMIARCH_DRY_RUN:-} ]]; then echo "would run matugen again on the current wallpaper"; return 0; fi
+  if [[ $EUID -eq 0 && $user != root ]]; then
+    runuser -u "$user" -- env HOME="$home" USER="$user" "$script" theme || warn "the colors were not regenerated"
+  else
+    "$script" theme || warn "the colors were not regenerated"
+  fi
+}
+
+main() {
+  local -a args=("$@")
+  while (( $# )); do
+    case $1 in
+      -n|--dry-run) export DEMIARCH_DRY_RUN=1 ;;
+      --skip-packages|--skip-configs) ;;
+      --profile|--user) shift ;;
+      -h|--help) usage; return 0 ;;
+      *) warn "unknown option $1"; usage >&2; return 1 ;;
+    esac
+    shift
+  done
+  if on_iso; then die "this is the Arch ISO, not an installed system; install Demiarch first"; fi
+  if [[ $EUID -ne 0 && -z ${DEMIARCH_DRY_RUN:-} && -z ${DEMIARCH_NO_SUDO:-} ]]; then
+    command -v sudo >/dev/null || die "this needs root. Run it as root: demiarch rebuild"
+    exec sudo "$DEMIARCH_ROOT/bin/demiarch" rebuild "${args[@]}"
+  fi
+  local rc=0
+  DEMIARCH_NO_SUDO=1 "$DEMIARCH_ROOT/tools/converge" "${args[@]}" || rc=$?
+  retheme
+  return "$rc"
+}
+main "$@"

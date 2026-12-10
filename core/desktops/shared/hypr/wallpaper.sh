@@ -8,6 +8,7 @@
 #   wallpaper.sh next     show the next wallpaper and take its colors (Super+Alt+B)
 #   wallpaper.sh screen   take the colors from a picture of the screen (Super+Alt+C)
 #   wallpaper.sh colors FILE   take the colors from one picture or video
+#   wallpaper.sh theme    run matugen again on the wallpaper shown last (demiarch rebuild)
 #   wallpaper.sh browser  tell a running Brave Origin about a new toolbar color (matugen runs it)
 #
 # Wallpapers live in ~/Pictures/wallpapers (pictures, or .mp4 videos when mpvpaper is
@@ -29,6 +30,7 @@ say() { notify-send -a Demiarch "Wallpaper" "$1" 2>/dev/null || echo "$1" >&2; }
 colors() {
   local file=$1 frame=$cache/wallpaper-frame.jpg
   command -v matugen >/dev/null || { say "matugen is not installed: demiarch converge adds it"; return 1; }
+  printf '%s\n' "$file" > "$state/wallpaper-current"
   case ${file,,} in
     *.png|*.jpg|*.jpeg|*.webp) frame=$file ;;
     *) ffmpeg -y -loglevel error -i "$file" -vframes 1 -q:v 2 "$frame" || return 1 ;;
@@ -143,5 +145,8 @@ case ${1:-next} in
   colors)  [[ -n ${2:-} && -f $2 ]] || { echo "usage: ${0##*/} colors FILE" >&2; exit 1; }
            colors "$2" ;;
   browser) browser ;;
-  *)       sed -n '2,17p' "$0" >&2; exit 1 ;;
+  theme)   file=$(head -n 1 "$state/wallpaper-current" 2>/dev/null)
+           [[ -f $file ]] || file=$default
+           [[ -f $file ]] && colors "$file" ;;
+  *)       sed -n '2,18p' "$0" >&2; exit 1 ;;
 esac

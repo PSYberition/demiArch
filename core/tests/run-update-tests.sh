@@ -58,6 +58,7 @@ esac'
 stub uname 'echo "${FAKE_KERNEL:-6.12.1-arch1-1}"'
 stub getent '[[ $1 == passwd ]] || exit 2
 if [[ -n ${2:-} ]]; then grep "^$2:" "$FAKE/passwd"; else cat "$FAKE/passwd"; fi'
+stub matugen 'echo "matugen $*" >> "$FAKE/calls"'
 stub sudo 'echo "sudo $*" >> "$FAKE/calls"; exec "$@"'
 # cmp is not on a base Arch install, so nothing may need it.
 stub cmp 'echo "cmp was called" >> "$FAKE/calls"; exit 2'
@@ -432,6 +433,40 @@ converge_gives_old_install_the_new_apps() {
 }
 
 check "converge: an install from before the new apps gets them, and keeps apps turned off" converge_gives_old_install_the_new_apps
+# demiarch rebuild: converge from the installed release, no download of Demiarch itself, saved app
+# choices respected, drifted files backed up and restored, matugen run again.
+rebuild_restores_and_rethemes() {
+  fresh_machine; saved_state standard
+  DEMIARCH_STATE_FILE=$FAKE/root/etc/demiarch/state.conf state_set DEMIARCH_SKIP_APPS="spotify"
+  run rebuild || { cat "$FAKE/out"; return 1; }
+  grep -qx btop "$FAKE/installed" && grep -qx steam "$FAKE/installed" && ! grep -qx spotify-launcher "$FAKE/installed" || return 1
+  [[ -z $(state_of DEMIARCH_SYNCED) && -z $(state_of DEMIARCH_COMMIT) ]] || return 1   # nothing fetched
+  grep -q '^matugen image' "$FAKE/calls" || return 1
+  # a file of ours that drifted comes back, the edit is kept in a backup
+  local style=$FAKE/home/alex/.config/waybar/style.css
+  rm "$style"; echo 'my own bar' > "$style"
+  : > "$FAKE/calls"
+  run rebuild || return 1
+  [[ $(link_of waybar/style.css) == "$TOOLBOX/desktops/shared/waybar/style.css" ]] || return 1
+  [[ $(cat "$(find "$FAKE/home/alex/.local/state/demiarch/backups" -path '*waybar/style.css')") == 'my own bar' ]] || return 1
+  grep -q '^matugen image' "$FAKE/calls" || return 1
+  # a dry run changes nothing and says so
+  rm "$style"; echo 'again' > "$style"; : > "$FAKE/calls"
+  run rebuild --dry-run || return 1
+  [[ $(cat "$style") == again ]] && ! grep -q '^matugen' "$FAKE/calls" && out_has 'would'
+}
+
+# demiarch update is "fetch, upgrade, rebuild": with nothing to fetch it still rebuilds, and the
+# rebuild is listed in the help.
+update_ends_with_a_rebuild() {
+  fresh_machine; saved_state standard
+  update --no-sync --no-pacman || { cat "$FAKE/out"; return 1; }
+  out_has 'Rebuild' && grep -qx steam "$FAKE/installed" && grep -q '^matugen image' "$FAKE/calls" || return 1
+  run help && out_has 'demiarch rebuild' && out_has 'demiarch update'
+}
+
+check "rebuild: installs from saved choices, restores backed-up files, re-themes, downloads nothing" rebuild_restores_and_rethemes
+check "update: ends with a rebuild" update_ends_with_a_rebuild
 check "converge: a dry run says what it would do and changes nothing" converge_dry_run_changes_nothing
 check "converge: installs packages, links config, writes ly and the state" converge_brings_machine_in_line
 check "converge: a second run changes nothing" converge_second_run_is_quiet

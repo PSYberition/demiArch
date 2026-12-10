@@ -246,10 +246,19 @@ Built tools:
   replace `/usr/local/lib/demiarch` as a whole (the previous copy is kept
   as `/usr/local/lib/demiarch.previous`; `/etc/demiarch` is never touched),
   take a snapper snapshot when snapper has a root config, run
-  `pacman -Syu`, run `demiarch converge`, and say whether to reboot.
+  `pacman -Syu`, run `demiarch rebuild`, and say whether to reboot.
   `--sync-only` updates only Demiarch; `--no-pacman` skips the system
   upgrade. A git checkout of the repo is fast-forwarded instead of
   replaced.
+- `demiarch rebuild` — make this machine match the release that is installed,
+  with no download of Demiarch. It runs the whole of `demiarch converge`:
+  installs any default app from your saved choices (`DEMIARCH_SKIP_APPS`; an
+  install from before an app existed gets it unless you turned it off) that is
+  missing, puts every file Demiarch manages back as the release has it (a file
+  you changed is moved to a backup folder first), and runs matugen again on the
+  current wallpaper so every app's colors are regenerated. `--dry-run`,
+  `--skip-packages` and `--skip-configs` work as in converge. So `demiarch
+  update` is "fetch the latest release, upgrade the system, then rebuild".
 - `demiarch converge` — make this machine match its toolbox. It installs
   any new packages the desktop's modules list (official, plus vetted
   AUR), enables services, relinks desktop config, and rewrites the system files Demiarch

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # title: Update
-# summary: Snapshot, upgrade, check the kernel and drivers, then report
+# summary: Fetch the latest release, upgrade the system, then rebuild
 # order: 50
 # ──────────────────────────────────────────────────────────────────────────────────────────────
-#   demiarch update               update Demiarch, then the system, then converge
+#   demiarch update               fetch the latest release, upgrade the system, then rebuild
 #   demiarch update --dry-run     say what each step would do, change nothing
 #   demiarch update --yes         let pacman upgrade without asking
 #   demiarch update --ref REF     follow this branch or tag for this run (default: main, or
@@ -13,7 +13,7 @@
 #   demiarch update --sync-only   only update the Demiarch toolbox
 #   demiarch update --no-sync     keep the toolbox as it is
 #   demiarch update --no-pacman   skip the system upgrade (still converges)
-#   demiarch update --no-converge skip converge
+#   demiarch update --no-converge skip the rebuild (--no-rebuild does the same)
 #   demiarch update --force       also replace a git checkout that has local changes
 #
 # The steps, in order:
@@ -24,7 +24,8 @@
 #      new update tool takes over, so the rest of the run is the new code.
 #   2. A snapper snapshot, when snapper has a root config. Otherwise it says why there is none.
 #   3. pacman -Syu. pacman shows what changes and asks first, unless --yes.
-#   4. demiarch converge: new packages and config from the toolbox.
+#   4. demiarch rebuild: converge from the new toolbox (new packages, apps and config, files
+#      you changed backed up first) and regenerate the wallpaper colors.
 #   5. Whether to reboot: a new kernel, graphics driver, microcode, systemd or glibc.
 #
 # DEMIARCH_REF and DEMIARCH_REPO_URL work like --ref and --repo. It needs root and asks for
@@ -107,7 +108,7 @@ reset it to $ref."
 # tarball_check DIR: the unpacked download looks like Demiarch and every script parses.
 tarball_check() {
   local src=$1 f
-  for f in VERSION bin/demiarch tools/update tools/converge lib/common.sh lib/state.sh; do
+  for f in VERSION bin/demiarch tools/update tools/converge tools/rebuild lib/common.sh lib/state.sh; do
     [[ -e $src/core/$f ]] || { warn "the download has no core/$f"; return 1; }
   done
   for f in "$src"/core/bin/* "$src"/core/tools/* "$src"/core/lib/*.sh; do
@@ -312,7 +313,7 @@ main() {
       --sync-only)      sync_only=1 ;;
       --no-sync)        sync=0 ;;
       --no-pacman)      pacman_step=0 ;;
-      --no-converge)    converge=0 ;;
+      --no-converge|--no-rebuild) converge=0 ;;
       --force)          FORCE=1 ;;
       -h|--help)        usage; return 0 ;;
       *)                warn "unknown option $1"; usage >&2; return 1 ;;
@@ -368,8 +369,8 @@ main() {
   # 4. Converge to the (new) toolbox.
   local converge_rc=0
   if (( converge )); then
-    log "Converge"
-    DEMIARCH_NO_SUDO=1 "$DEMIARCH_ROOT/tools/converge" ${DRY_RUN:+--dry-run} || converge_rc=$?
+    log "Rebuild"
+    DEMIARCH_NO_SUDO=1 "$DEMIARCH_ROOT/tools/rebuild" ${DRY_RUN:+--dry-run} || converge_rc=$?
   fi
   (( pacman_step )) && [[ -z $DRY_RUN ]] && snapshot_post
 
@@ -379,7 +380,7 @@ main() {
   if [[ -z $DRY_RUN ]]; then
     state_set DEMIARCH_VERSION="$(demiarch_version)" DEMIARCH_UPDATED="$(date -Iseconds)"
   fi
-  (( converge_rc == 0 )) || warn "converge reported problems; see above"
+  (( converge_rc == 0 )) || warn "the rebuild reported problems; see above"
   return "$converge_rc"
 }
 main "$@"
