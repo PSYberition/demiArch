@@ -34,8 +34,14 @@ def rules():
     assert not wp.never_placed(win("0x1", "foo", 0, 0))
     for bad in (win("0x1", "xdg-desktop-portal-gtk", 0, 0), win("0x1", "foo", 0, 0, tags=["dialog"]),
                 win("0x1", "steam_app_730", 0, 0), win("0x1", "foo", 0, 0, title="Picture-in-Picture"),
-                win("0x1", "foo", 0, 0, w=100, h=50), win("0x1", "", 0, 0)):
+                win("0x1", "foo", 0, 0, w=100, h=50), win("0x1", "", 0, 0),
+                # Untitled menus (Steam drop-downs and others) and windows tagged "no-place".
+                win("0x1", "steam", 0, 0, title=""), win("0x1", "other-app", 0, 0, title=""),
+                win("0x1", "other-app", 0, 0, title="Menu", tags=["no-place"]),
+                win("0x1", "other-app", 0, 0, title="Menu", tags=["no-place*"])):
         assert wp.never_placed(bad), bad
+    # A titled window of the same app is still placed.
+    assert not wp.never_placed(win("0x1", "steam", 0, 0, title="Steam"))
     assert wp.placeable_now(win("0x1", "foo", 0, 0))
     for bad in (win("0x1", "foo", 0, 0, floating=False), win("0x1", "foo", 0, 0, fullscreen=2),
                 win("0x1", "foo", 0, 0, pinned=True), win("0x1", "foo", 0, 0, workspace={"id": -98, "name": "special:minimized"})):

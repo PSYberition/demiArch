@@ -42,7 +42,7 @@ SKIP_CLASS = re.compile(
 SKIP_TITLE = re.compile(
     r"^(Open File|Open Files|Save File|Save As|Open Folder|Select a File|Choose Files|File Upload|"
     r"Open|Save|Select Folder.*|Picture-in-Picture|Picture in picture|Picture in Picture)$")
-SKIP_TAGS = {"dialog", "game"}
+SKIP_TAGS = {"dialog", "game", "no-place", "no-place*"}
 
 
 def state_path():
@@ -56,6 +56,11 @@ def never_placed(c):
     if SKIP_CLASS.match(c.get("class") or "") or SKIP_TITLE.match(c.get("title") or ""):
         return True
     if SKIP_TAGS & set(c.get("tags") or []):
+        return True
+    # Untitled windows are menus and pop-ups (Steam's drop-downs, for example). They must stay
+    # where the app put them, not be moved or resized to the spot remembered for the app.
+    # A menu that does have a title can be tagged "no-place" by a window rule in rules.lua.
+    if not (c.get("title") or ""):
         return True
     w, h = c.get("size", [0, 0])
     return w < MIN_W or h < MIN_H

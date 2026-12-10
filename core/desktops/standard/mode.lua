@@ -18,7 +18,11 @@ hl.config({
 
 -- Every window floats, centred, at a comfortable size it remembers per app. Dialogs,
 -- games, Steam, kitty and Picture-in-Picture get their own rules in rules.lua, which wins.
-hl.window_rule({ name = "standard-float", match = { class = ".*" }, float = true, center = true })
+-- Centring is a separate rule that skips untitled windows. Menus and pop-ups of Xwayland apps
+-- such as Steam are untitled windows, and since Hyprland 0.57 a catch-all center rule moves
+-- them to the middle of the screen instead of leaving them at the menu bar or the cursor.
+hl.window_rule({ name = "standard-float", match = { class = ".*" }, float = true })
+hl.window_rule({ name = "standard-center", match = { class = ".*", title = "^(.+)$" }, center = true })
 hl.window_rule({
   name = "standard-size",
   match = { class = ".*", modal = false, xwayland = false },

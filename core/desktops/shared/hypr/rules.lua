@@ -59,7 +59,13 @@ hl.window_rule({
   match = { class = "^steam$", title = "^$" },
   stay_focused = true,
   min_size = { 1, 1 },
+  tag = "+no-place",
 })
+-- Menus: the standard desktop centres titled windows, and windowpos.py puts windows back where
+-- the app was closed. Untitled windows are skipped by both. If another app's menu does have a
+-- title and still jumps to the middle or to the app's remembered spot, tag it "no-place" like
+-- steam-menus above (windowpos.py leaves "no-place" windows where the app put them):
+--   hl.window_rule({ name = "myapp-menus", match = { class = "^myapp$", title = "^Menu.*$" }, tag = "+no-place" })
 
 -- ── Terminal ──────────────────────────────────────────────────────────────────────────────
 -- The standard desktop remembers each app's size (persistent_size, the "standard-size" rule
