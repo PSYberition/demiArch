@@ -84,6 +84,53 @@ apps_install_pinned() {
   echo "$name $version installed in $dest"
 }
 
+# ────────────────────────────────────────────────────────────────────────────────────── fonts ──
+# Maple Mono NF (OFL-1.1), the monospace font, from the official github.com/subframe7536/maple-font
+# release, pinned for this demiArch release and checked against this SHA-256. Only this one zip
+# (about 20 MB) is downloaded, not every Maple variant as the AUR split package would.
+DEMIARCH_MAPLE_VERSION=7.9
+DEMIARCH_MAPLE_SHA256=59098b87c895d871635d37680e88000ae2b2b25b55428195b228ec589e35fb89
+
+# desktop_fonts_setup: Maple Mono NF in /usr/share/fonts/MapleMono-NF (root's), then fc-cache.
+# The zip has its .ttf files at the top level. Same rules as apps_install_pinned: skipped when
+# that version is already there, a dry run only says what it would do, and a failed download or
+# a checksum mismatch is a warning that leaves the old fonts in place.
+desktop_fonts_setup() {
+  local v=$DEMIARCH_MAPLE_VERSION dest=$DEMIARCH_DESTDIR/usr/share/fonts/MapleMono-NF tmp
+  if [[ -f $dest/.demiarch-version && $(< "$dest/.demiarch-version") == "$v" ]]; then
+    return 0
+  fi
+  if [[ -n ${DEMIARCH_DRY_RUN:-} ]]; then echo "would install Maple Mono NF $v (pinned) in $dest"; return 0; fi
+  [[ -z ${DEMIARCH_SKIP_PACKAGES:-} ]] || return 0
+  tmp=$(mktemp -d)
+  if ! curl -fsSL --proto '=https' --tlsv1.2 --max-time 300 --retry 3 --retry-delay 2 -o "$tmp/maple.zip" \
+      "https://github.com/subframe7536/maple-font/releases/download/v$v/MapleMono-NF.zip"; then
+    warn "could not download Maple Mono NF $v; demiarch converge tries again"
+    rm -rf "$tmp"; return 0
+  fi
+  if [[ $(sha256sum "$tmp/maple.zip" | awk '{ print $1 }') != "$DEMIARCH_MAPLE_SHA256" ]]; then
+    warn "the Maple Mono NF $v download does not match its pinned checksum; not installing it"
+    rm -rf "$tmp"; return 0
+  fi
+  mkdir "$tmp/x"
+  # python3 unpacks the zip, so this does not depend on the unzip package being installed yet.
+  if ! python3 -m zipfile -e "$tmp/maple.zip" "$tmp/x" || ! compgen -G "$tmp/x/*.ttf" >/dev/null; then
+    warn "could not unpack Maple Mono NF $v"
+    rm -rf "$tmp"; return 0
+  fi
+  printf '%s\n' "$v" > "$tmp/x/.demiarch-version"
+  as_root install -d "$(dirname "$dest")"
+  as_root rm -rf "$dest.new"
+  as_root cp -r "$tmp/x" "$dest.new"
+  as_root chown -R root:root "$dest.new" 2>/dev/null || true
+  as_root chmod -R u=rwX,go=rX "$dest.new"
+  as_root rm -rf "$dest"
+  as_root mv "$dest.new" "$dest"
+  rm -rf "$tmp"
+  as_root fc-cache -f "$dest" >/dev/null 2>&1 || true
+  echo "Maple Mono NF $v installed in $dest"
+}
+
 # ────────────────────────────────────────────────────────────────────────────────────── btop ──
 # desktop_btop_setup: the restart wrapper (berition's ~/.script one), the first theme, and a
 # btop.conf that uses it when the account has none.

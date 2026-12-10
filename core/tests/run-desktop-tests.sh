@@ -268,13 +268,17 @@ power_menu_is_rofi() {
   ! grep -rqw wofi "$repo/desktops/shared/hypr"
 }
 
-# Fonts: Maple Mono NF is the monospace font everywhere (from the vetted AUR list), fontconfig names
+# Fonts: Maple Mono NF is the monospace font everywhere (pinned official release zip), fontconfig names
 # the standard font of each CJK language and emoji, and no old mono font or Cartograph is left.
 fonts_are_maple_with_standards() {
   local conf=$repo/desktops/shared/fontconfig/60-demiarch-fonts.conf v
-  [[ $(module_get fonts aur) == maplemono-nf ]] || return 1
+  [[ -z $(module_get fonts aur) && $(module_get fonts setup) == desktop_fonts_setup ]] || return 1
   [[ $(module_get fonts links) == *"desktops/shared/fontconfig/60-demiarch-fonts.conf:~/.config/fontconfig/conf.d/60-demiarch-fonts.conf"* ]] || return 1
-  [[ -f $conf && $(aur_vetted_maintainer maplemono-nf) == Cyberczy ]] || return 1
+  [[ -f $conf ]] && ! grep -q '^maplemono' "$repo/packages/aur-vetted.list" || return 1
+  # Maple Mono NF comes from the official pinned release zip (v7.9), checksum included.
+  grep -q '^DEMIARCH_MAPLE_VERSION=7.9$' "$repo/lib/apps.sh" || return 1
+  grep -q '^DEMIARCH_MAPLE_SHA256=59098b87c895d871635d37680e88000ae2b2b25b55428195b228ec589e35fb89$' "$repo/lib/apps.sh" || return 1
+  grep -q 'subframe7536/maple-font/releases/download/v$v/MapleMono-NF.zip' "$repo/lib/apps.sh" || return 1
   grep -q '<family>Maple Mono NF</family>' "$conf" || return 1
   for v in ja:JP ko:KR zh-cn:SC zh-tw:TC zh-hk:HK; do
     grep -A3 "<string>${v%%:*}</string></test>" "$conf" | grep -q "<string>Noto Sans CJK ${v##*:}</string>" || return 1
