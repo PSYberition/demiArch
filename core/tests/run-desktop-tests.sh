@@ -367,6 +367,61 @@ berition_keys_shared() {
   grep -q 'Super + scroll' "$repo/desktops/standard/cheatsheet.txt" && grep -q 'Super + scroll' "$repo/desktops/tiling/cheatsheet.txt"
 }
 
+# The loading screen: first in autostart, both desktops install it, it can be turned off, it
+# fades when the desktop is ready or after the timeout, and ends by itself when its overlay does.
+loading_stubs() {
+  local s=$work/load-stubs
+  mkdir -p "$s"
+  printf '#!/bin/bash\n[ -e %q/not-ready ] && exit 1\nexit 0\n' "$work" > "$s/pgrep"
+  printf '#!/bin/bash\n[ -e %q/not-ready ] || echo org.kde.StatusNotifierWatcher\n' "$work" > "$s/busctl"
+  printf '#!/bin/bash\n' > "$s/hyprctl"
+  # The overlay: ends on SIGUSR1 (logging it), or by itself when asked to ("self-ends" file).
+  printf '#!/bin/bash\ntrap "echo usr1 >> %q/overlay; exit 0" USR1\n[ -e %q/self-ends ] && exit 0\nwhile :; do sleep 0.05; done\n' "$work" "$work" > "$s/python3"
+  chmod +x "$s"/*
+}
+loading_run() {  # loading_run [seconds]: run "loading.sh start" with a short timeout
+  HOME=$work/load-home XDG_RUNTIME_DIR=$work XDG_STATE_HOME=$work/load-state DEMIARCH_LOADING_TIMEOUT=${1:-2} \
+    PATH=$work/load-stubs:$PATH timeout 20 "$repo/desktops/shared/hypr/loading.sh" start
+}
+loading_screen_works() {
+  local start
+  loading_stubs
+  rm -f "$work/overlay" "$work/not-ready" "$work/self-ends"; mkdir -p "$work/load-home/.config/hypr"
+  rm -f "$work/load-home/.config/hypr/loading.disable"
+  # ready at once: the overlay is told to fade, quickly
+  start=$(date +%s%N); loading_run 5 || return 1
+  grep -qx usr1 "$work/overlay" && (( ($(date +%s%N) - start) < 3000000000 )) || return 1
+  # never ready: it still fades, after the timeout, not before
+  rm -f "$work/overlay"; : > "$work/not-ready"; start=$(date +%s%N); loading_run 2 || return 1
+  grep -qx usr1 "$work/overlay" && (( ($(date +%s%N) - start) >= 1900000000 )) || return 1
+  # the overlay ends by itself (a key, a click): nothing is signalled, the script returns at once
+  rm -f "$work/overlay"; : > "$work/self-ends"; start=$(date +%s%N); loading_run 5 || return 1
+  [[ ! -e $work/overlay ]] && (( ($(date +%s%N) - start) < 2000000000 )) || return 1
+  # off: it never starts; on: it does again
+  rm -f "$work/self-ends" "$work/not-ready"
+  HOME=$work/load-home "$repo/desktops/shared/hypr/loading.sh" off >/dev/null
+  [[ -e $work/load-home/.config/hypr/loading.disable ]] || return 1
+  loading_run 5 || return 1
+  [[ ! -e $work/overlay ]] || return 1
+  HOME=$work/load-home "$repo/desktops/shared/hypr/loading.sh" on >/dev/null
+  DEMIARCH_LOADING=0 loading_run 5 || return 1
+  [[ ! -e $work/overlay ]]
+}
+
+loading_screen_wired() {
+  local name auto=$repo/desktops/shared/hypr/autostart.lua py=$repo/desktops/shared/hypr/loading.py
+  for name in standard tiling; do
+    [[ " $(desktop_profile_modules "$name") " == *" loading "* ]] || return 1
+  done
+  # first thing started after hyprland.start
+  [[ $(sed -n '/hl.on("hyprland.start"/,$p' "$auto" | grep -m1 'hl.exec_cmd' ) == *loading.sh\ start* ]] || return 1
+  [[ $(module_get loading repo) == *gtk-layer-shell* && -z $(module_get loading aur) ]] || return 1
+  python3 -m py_compile "$py" && rm -rf "$repo/desktops/shared/hypr/__pycache__"
+  # a way out: Esc or any key, a click, signals, and a hard timeout of its own
+  grep -q 'key-press-event' "$py" && grep -q 'button-press-event' "$py" && grep -q 'HARD_TIMEOUT_MS' "$py" \
+    && grep -q 'SIGTERM' "$py" && grep -q 'demiArch' "$py"
+}
+
 rules_cover_everyday_apps() {
   local rules=$repo/desktops/shared/hypr/rules.lua visuals=$repo/desktops/shared/hypr/visuals.lua
   grep -q 'steam_app_' "$rules" && grep -q 'gamescope' "$rules" && grep -q 'immediate = true' "$rules" \
@@ -831,6 +886,8 @@ check "an old hardware layer loses the VM lines on a real NVIDIA desktop" old_vm
 check "NVIDIA keeps video memory over suspend, with the sleep services on" nvidia_sleep_set_up
 check "AMD processors get iommu=pt at install and through converge, once" amd_iommu_pt
 check "berition's keys that fit Demiarch are on both desktops" berition_keys_shared
+check "the loading screen is installed, first in autostart, with ways out" loading_screen_wired
+check "the loading screen fades when ready or at the timeout, and can be turned off" loading_screen_works
 check "nvidia hardware layer has the graphics environment and both monitors" machine_nvidia
 check "a virtual machine gets software rendering and no nvidia environment" machine_virtual
 check "a laptop hardware layer uses the keymap and reverses touchpad scrolling" machine_laptop_touchpad

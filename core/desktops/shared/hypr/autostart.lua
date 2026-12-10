@@ -11,6 +11,9 @@ hl.env("XDG_MENU_PREFIX", "gnome-")
 local home = os.getenv("HOME") or ""
 
 hl.on("hyprland.start", function()
+  -- The loading screen first, so the login is never a bare desktop being built. It ends when
+  -- the desktop is up, on a key or click, or after 15 seconds (loading.sh, off to disable).
+  hl.exec_cmd(home .. "/.config/hypr/loading.sh start")
   hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE")
   -- Sound. The sockets are also enabled for the account; this covers the first login.
   hl.exec_cmd("systemctl --user start pipewire.socket pipewire-pulse.socket wireplumber.service")

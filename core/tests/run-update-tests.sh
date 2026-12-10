@@ -405,6 +405,33 @@ toolbox_copy_parts() {
   [[ -z $(find "$dest" -perm /022 ! -type l) ]]
 }
 
+# An install from before the new default apps (a state.conf without DEMIARCH_SKIP_APPS, like
+# v0.1.10's) gets all of them on the next converge, with multilib and the 32-bit graphics libraries,
+# the Brave extension policy, the cursor theme's step and the loading screen; apps it turned off
+# stay off.
+converge_gives_old_install_the_new_apps() {
+  fresh_machine; saved_state standard
+  ! grep -q SKIP_APPS "$FAKE/root/etc/demiarch/state.conf" || return 1
+  run converge || { cat "$FAKE/out"; return 1; }
+  local p
+  for p in ghostty steam btop neovim spotify-launcher gtk-layer-shell python-gobject lib32-mesa lib32-vulkan-radeon; do
+    grep -qx -- "$p" "$FAKE/installed" || { echo "not installed: $p"; return 1; }
+  done
+  grep -q '^\[multilib\]' "$FAKE/root/etc/pacman.conf" || return 1
+  [[ -f $FAKE/root/etc/brave/policies/managed/extensions.json ]] || return 1
+  [[ $(link_of hypr/loading.sh) == "$TOOLBOX/desktops/shared/hypr/loading.sh" ]] || return 1
+  [[ $(link_of ghostty/demiarch) == "$TOOLBOX/desktops/shared/ghostty/demiarch.conf" ]] || return 1
+  [[ -f $FAKE/home/alex/.config/ghostty/config && -f $FAKE/home/alex/.config/nvim/init.lua \
+    && -f $FAKE/home/alex/.config/btop/btop.conf ]] || return 1
+  out_has 'would\|Spicetify\|Millennium' || true
+  fresh_machine; saved_state standard
+  DEMIARCH_STATE_FILE=$FAKE/root/etc/demiarch/state.conf state_set DEMIARCH_SKIP_APPS="steam spotify vesktop"
+  run converge || { cat "$FAKE/out"; return 1; }
+  ! grep -qx -e steam -e spotify-launcher "$FAKE/installed" && ! grep -qx lib32-mesa "$FAKE/installed" \
+    && grep -qx btop "$FAKE/installed" && grep -qx ghostty "$FAKE/installed"
+}
+
+check "converge: an install from before the new apps gets them, and keeps apps turned off" converge_gives_old_install_the_new_apps
 check "converge: a dry run says what it would do and changes nothing" converge_dry_run_changes_nothing
 check "converge: installs packages, links config, writes ly and the state" converge_brings_machine_in_line
 check "converge: a second run changes nothing" converge_second_run_is_quiet
