@@ -66,9 +66,9 @@ The first boot opens the login screen and starts the desktop you chose.
 The installer offers three options:
 
 - **Standard desktop** (the default) — floating windows, Alt+Tab, and a
-  taskbar along the bottom (apps, open windows, tray, sound, Wi-Fi,
-  Bluetooth, notifications, clock, and power). Familiar if you have used
-  Windows or a typical desktop Linux.
+  taskbar along the bottom (apps, open windows centred, tray, sound, Wi-Fi,
+  Bluetooth, and notifications) and a top bar (clock in the middle, power on
+  the right). Familiar if you have used Windows or a typical desktop Linux.
 - **Tiling desktop** — windows arranged side by side and driven from the
   keyboard, with a bar along the top. Super+Shift+B hides or shows the bar (Super+B opens Brave Origin).
 - **No desktop** — the base system only, with a text login.

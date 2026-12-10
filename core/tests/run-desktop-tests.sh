@@ -630,9 +630,27 @@ waybar_replaces_hyprpanel() {
 bars_ok() {
   local file
   for file in standard/waybar.jsonc tiling/waybar.jsonc standard/swaync.json tiling/swaync.json; do
-    python3 -m json.tool "$repo/desktops/$file" >/dev/null || return 1
+    sed 's|^ *//.*||' < "$repo/desktops/$file" | python3 -m json.tool >/dev/null || return 1
   done
-  grep -q '"position": "bottom"' "$repo/desktops/standard/waybar.jsonc" \
+  # Standard: two bars. Top: empty left (future hamburger menu), clock centred, power right.
+  # Bottom: Apps left, open windows centred, tray and status icons right in their old order.
+  sed 's|^ *//.*||' < "$repo/desktops/standard/waybar.jsonc" | python3 -c '
+import json, sys
+bars = json.load(sys.stdin)
+assert isinstance(bars, list) and len(bars) == 2, "standard needs two bars"
+top, bottom = bars
+assert top["position"] == "top" and bottom["position"] == "bottom"
+assert top.get("modules-left", []) == []
+assert top["modules-center"] == ["clock"] and top["modules-right"] == ["custom/power"]
+assert bottom["modules-left"] == ["custom/start"] and bottom["modules-center"] == ["wlr/taskbar"]
+assert bottom["modules-right"] == ["tray", "custom/updates", "pulseaudio", "network", "bluetooth", "custom/notifications"]
+assert top["margin-top"] == bottom["margin-bottom"] == 8
+assert top.get("margin-bottom", 0) == bottom.get("margin-top", 0) == 0
+for key in ("height", "spacing", "margin-left", "margin-right", "layer"):
+    assert top[key] == bottom[key], key
+' || return 1
+  grep -q '// Reserved for a future hamburger menu' "$repo/desktops/standard/waybar.jsonc" \
+    && grep -q '"position": "bottom"' "$repo/desktops/standard/waybar.jsonc" \
     && grep -q '"wlr/taskbar"' "$repo/desktops/standard/waybar.jsonc" \
     && grep -q '"custom/start"' "$repo/desktops/standard/waybar.jsonc" \
     && grep -q '"custom/power"' "$repo/desktops/standard/waybar.jsonc" \
@@ -968,7 +986,7 @@ update_counter_ok() {
   local script=$repo/desktops/shared/waybar/updates.sh bin=$work/upd/bin out
   local d
   for d in standard tiling; do
-    jq -e '.["modules-right"] | index("custom/updates")' <(sed 's|^ *//.*||' "$repo/desktops/$d/waybar.jsonc") >/dev/null || return 1
+    jq -e '[if type == "array" then .[] else . end] | any(.["modules-right"] // [] | index("custom/updates"))' <(sed 's|^ *//.*||' < "$repo/desktops/$d/waybar.jsonc") >/dev/null || return 1
     grep -q 'waybar/updates.sh:waybar/updates.sh' "$repo/desktops/$d/profile.conf" || return 1
   done
   grep -q 'issues/1' "$script" && grep -q 'Roadmap' "$script" || return 1
