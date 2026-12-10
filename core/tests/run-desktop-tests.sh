@@ -931,10 +931,10 @@ start_button_mark() {
   [[ -s $repo/desktops/shared/waybar/mark.svg ]]
 }
 
-# The Apps button shows only the dA mark: no "Apps" text, the tooltip stays, and the mark has
+# The Apps button shows only the dA mark: no "Apps" text (a single space, since waybar hides empty modules), the tooltip stays, and the mark has
 # the same 14px gap on both sides (23px mark + 2 x 14px = 51px).
 start_button_only_mark() {
-  grep -q '"format": ""' "$repo/desktops/standard/waybar.jsonc" || return 1
+  grep -q '"format": " "' "$repo/desktops/standard/waybar.jsonc" || return 1
   ! grep -q '"format": "Apps"' "$repo/desktops/standard/waybar.jsonc" || return 1
   grep -q '"tooltip-format": "All your programs (Super+Space)"' "$repo/desktops/standard/waybar.jsonc" || return 1
   sed -n '/^#custom-start {/,/^}/p' "$repo/desktops/shared/waybar/style.css" | grep -q 'padding: 0 14px;' || return 1
