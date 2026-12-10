@@ -408,6 +408,13 @@ loading_screen_works() {
   [[ ! -e $work/overlay ]]
 }
 
+# Wobbly windows as PSY set them up on berition: on, with these numbers, and tiled windows don't.
+wobbly_windows_like_berition() {
+  local f=$repo/desktops/shared/hypr
+  grep -qF 'wobble = { enabled = true, intensity = 0.8, stiffness = 300, damping = 30, mesh = 20 },' "$f/visuals.lua" \
+    && grep -qF 'hl.window_rule({ match = { float = false }, no_wobble = true })' "$f/rules.lua"
+}
+
 loading_screen_wired() {
   local name auto=$repo/desktops/shared/hypr/autostart.lua py=$repo/desktops/shared/hypr/loading.py
   for name in standard tiling; do
@@ -915,6 +922,7 @@ check "an old hardware layer loses the VM lines on a real NVIDIA desktop" old_vm
 check "NVIDIA keeps video memory over suspend, with the sleep services on" nvidia_sleep_set_up
 check "AMD processors get iommu=pt at install and through converge, once" amd_iommu_pt
 check "berition's keys that fit demiArch are on both desktops" berition_keys_shared
+check "wobbly windows on with berition's settings, tiled windows excluded" wobbly_windows_like_berition
 check "/etc/os-release says demiArch and keeps ID=arch" os_release_is_demiarch
 check "no user-facing text still says Demiarch" brand_is_demiarch
 check "the loading screen is installed, first in autostart, with ways out" loading_screen_wired

@@ -61,6 +61,9 @@ hl.config({
       passes = 2,
       vibrancy = 0.17,
     },
+    -- Wobbly windows, as PSY set them up on berition (Hyprland 0.57 and newer). Only floating
+    -- windows wobble: rules.lua turns it off for tiled ones.
+    wobble = { enabled = true, intensity = 0.8, stiffness = 300, damping = 30, mesh = 20 },
   },
 
   animations = {

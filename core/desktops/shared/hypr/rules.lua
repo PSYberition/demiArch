@@ -157,3 +157,7 @@ hl.layer_rule({
   blur = true,
   ignore_alpha = 0.3,
 })
+
+-- ── Wobbly windows ────────────────────────────────────────────────────────────────────────
+-- Wobble is on (visuals.lua), but tiled windows don't wobble; only floating ones do.
+hl.window_rule({ match = { float = false }, no_wobble = true })
