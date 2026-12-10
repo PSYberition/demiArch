@@ -1,7 +1,0 @@
-/* Launcher colors until matugen first runs: PSY's berition palette. matugen replaces the
-   copy in ~/.config/wofi/colors.css with the wallpaper's colors. */
-@define-color surface #131318;
-@define-color container #1f1f25;
-@define-color text #e4e1e9;
-@define-color primary #c1c1ff;
-@define-color tertiary #e9b9d3;

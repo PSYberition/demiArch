@@ -752,7 +752,7 @@ desktop_colors_setup() {
   local user home pair src dst
   user=$(config_user)
   home=$(config_home "$user")
-  for pair in waybar/colors.css waybar/mark.svg swaync/colors.css wofi/colors.css rofi/colors.rasi ghostty/matugen; do
+  for pair in waybar/colors.css waybar/mark.svg swaync/colors.css rofi/colors.rasi ghostty/matugen; do
     src=$DEMIARCH_ROOT/desktops/shared/$pair dst=$home/.config/$pair
     [[ -e $dst ]] && continue
     if [[ -n ${DEMIARCH_DRY_RUN:-} ]]; then echo "would write the first $dst"; continue; fi

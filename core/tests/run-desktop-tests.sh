@@ -255,6 +255,19 @@ gtk_folders_made() {
     && grep -q 'define-color accent_bg_color' "$repo/desktops/shared/matugen/templates/gtk.css"
 }
 
+# The power menu is a rofi dmenu (closes on an outside click like the drawer), and it still
+# runs the chosen action. wofi is gone from the scripts.
+power_menu_is_rofi() {
+  local bin=$work/power-bin rt=$work/power-rt
+  mkdir -p "$bin" "$rt"
+  printf '#!/bin/bash\necho "$*" > %q/rofi-args\ncat >/dev/null; echo "Sleep"\n' "$work" > "$bin/rofi"
+  printf '#!/bin/bash\necho "$*" > %q/systemctl-args\n' "$work" > "$bin/systemctl"
+  chmod +x "$bin/rofi" "$bin/systemctl"
+  PATH=$bin:$PATH XDG_RUNTIME_DIR=$rt bash "$repo/desktops/shared/hypr/power.sh" || return 1
+  grep -q '^-dmenu -p Power ' "$work/rofi-args" && [[ $(< "$work/systemctl-args") == suspend ]] || return 1
+  ! grep -rqw wofi "$repo/desktops/shared/hypr"
+}
+
 # demiarch-btop restarts btop when the colors change and ends when btop is quit.
 btop_wrapper_restarts() {
   local bin=$work/btop-bin rt=$work/btop-rt pid i
@@ -697,12 +710,12 @@ wallpaper_colors() {
   done
   grep -q 'pcall(dofile, matugen)' "$repo/desktops/shared/hypr/visuals.lua" || return 1
   grep -q 'm_primary or' "$repo/desktops/shared/hypr/visuals.lua" || return 1
-  for t in waybar swaync wofi; do
+  for t in waybar swaync; do
     grep -q '@import "colors.css"' "$repo/desktops/shared/$t/style.css" || return 1
     [[ -f $repo/desktops/shared/$t/colors.css ]] || return 1
   done
   # The app drawer is rofi: its theme imports the colors matugen writes, it closes on a click
-  # outside, and one click opens an app. wofi stays for the power menu.
+  # outside, and one click opens an app. The power menu is the same rofi.
   grep -q '@import "~/.config/rofi/colors.rasi"' "$repo/desktops/shared/rofi/theme.rasi" || return 1
   [[ -f $repo/desktops/shared/rofi/colors.rasi ]] || return 1
   grep -q 'click-to-exit: *true' "$repo/desktops/shared/rofi/config.rasi" || return 1
@@ -710,7 +723,7 @@ wallpaper_colors() {
   for name in standard tiling; do
     [[ " $(desktop_profile_modules "$name") " == *" rofi "* && " $(desktop_profile_modules "$name") " != *" wofi "* ]] || return 1
   done
-  [[ $(module_get rofi repo) == *rofi* && $(module_get rofi repo) == *wofi* ]] || return 1
+  [[ $(module_get rofi repo) == "rofi" ]] || return 1
   grep -q 'wallpaper.sh start' "$repo/desktops/shared/hypr/autostart.lua" \
     && grep -q '"SUPER + ALT + B".*wallpaper.sh next' "$repo/desktops/shared/hypr/binds.lua" \
     && grep -q 'source-color-index 0' "$repo/desktops/shared/hypr/wallpaper.sh" \
@@ -992,6 +1005,7 @@ check "Vesktop's midnight theme is turned on once" vesktop_theme_on_once
 check "Vesktop's theme file is refreshed once per release, old one kept as .bak" vesktop_theme_refreshed
 check "demiArch never sets GTK_THEME" no_gtk_theme_env
 check "the GTK folders exist for matugen's gtk.css, with named colors and variables" gtk_folders_made
+check "the power menu is a rofi dmenu and runs the chosen action" power_menu_is_rofi
 check "demiarch-btop restarts btop for new colors and ends when btop quits" btop_wrapper_restarts
 check "Spicetify is pinned with its update check off" spicetify_pinned
 check "Millennium and Material-Theme are pinned, with Millennium's updaters off" steam_millennium_pinned

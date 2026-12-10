@@ -44,12 +44,7 @@ input_path = './templates/swaync.css'
 output_path = '~/.config/swaync/colors.css'
 post_hook = 'swaync-client -rs >/dev/null 2>&1 || true'
 
-# The power menu (wofi).
-[templates.wofi]
-input_path = './templates/wofi.css'
-output_path = '~/.config/wofi/colors.css'
-
-# The app drawer (rofi).
+# The app drawer and the power menu (rofi).
 [templates.rofi]
 input_path = './templates/rofi.rasi'
 output_path = '~/.config/rofi/colors.rasi'
