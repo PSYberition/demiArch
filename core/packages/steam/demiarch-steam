@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# demiarch-steam: start Steam with Millennium and the Material-Theme skin in the wallpaper
+# colors. Millennium hooks Steam through its preload bootstraps in Steam's own folders, which
+# exist only after Steam's first self-update. So the first start is plain Steam (it says so),
+# and from the next start on the hooks, the skin and the colors are put in place here, every
+# time, in case a Steam update replaced them. Millennium and the skin are pinned by Demiarch
+# (lib/apps.sh); their own update checks are switched off here at every start.
+#
+#   demiarch-steam [steam options]   set up Millennium if Steam is ready, then start Steam
+#   demiarch-steam colors            new wallpaper colors: copy them into the skin (matugen)
+set -u
+millennium=${DEMIARCH_MILLENNIUM_DIR:-/usr/lib/millennium}
+skin_source=${DEMIARCH_STEAM_SKIN_SOURCE:-/usr/share/demiarch/steam-skins/Material-Theme}
+state=${XDG_STATE_HOME:-$HOME/.local/state}/demiarch
+colors=$state/steam-matugen.css
+config=${XDG_CONFIG_HOME:-$HOME/.config}/millennium/config.json
+root=$HOME/.steam/steam
+[[ -d $root ]] || root=$HOME/.local/share/Steam
+skin=$root/steamui/skins/Material-Theme
+
+steam_ready() { [[ -f $root/ubuntu12_32/steamclient.so && -d $root/steamui ]]; }
+
+put_colors() {
+  [[ -f $colors && -d $skin/css/main/colors ]] || return 0
+  cp -f "$colors" "$skin/css/main/colors/matugen.css"
+}
+
+setup() {
+  steam_ready || return 1
+  [[ -f $millennium/libmillennium_x86.so && -f $millennium/libmillennium_bootstrap_x86.so ]] || return 1
+  # The same links Millennium's own installer makes (scripts/install.sh, post_install).
+  mkdir -p "$root/ubuntu12_32" "$root/ubuntu12_64" "$root/steamrt64"
+  ln -sfn "$millennium/libmillennium_bootstrap_x86.so"   "$root/ubuntu12_32/libXtst.so.6"
+  ln -sfn "$millennium/libmillennium_bootstrap_hhx64.so" "$root/ubuntu12_64/libXtst.so.6"
+  ln -sfn "$millennium/libmillennium_hhx64.so"           "$root/ubuntu12_64/libmillennium_hhx64.so"
+  ln -sfn "/run/host$millennium/libmillennium_bootstrap_x64.so" "$root/steamrt64/libXtst.so.6"
+  # The pinned skin, replaced when Demiarch pins a new one.
+  if [[ -d $skin_source && $(cat "$skin/.demiarch-version" 2>/dev/null) != "$(cat "$skin_source/.demiarch-version" 2>/dev/null)" ]]; then
+    rm -rf "$skin"
+    mkdir -p "${skin%/*}"
+    cp -r "$skin_source" "$skin"
+    chmod -R u+w "$skin"
+  fi
+  put_colors
+  # Updates come from Demiarch, not from Millennium.
+  if [[ -f $config ]] && command -v jq >/dev/null; then
+    local tmp
+    tmp=$(mktemp)
+    if jq '.general.checkForMillenniumUpdates = false | .general.checkForPluginAndThemeUpdates = false' \
+        "$config" > "$tmp"; then cat "$tmp" > "$config"; fi
+    rm -f "$tmp"
+  fi
+  return 0
+}
+
+case ${1:-} in
+  colors) put_colors; exit 0 ;;
+esac
+
+if ! setup && ! steam_ready; then
+  notify-send Steam "Steam is setting itself up. The Demiarch theme is there from the next start." 2>/dev/null || true
+fi
+exec "${DEMIARCH_STEAM_BIN:-/usr/bin/steam}" "$@"

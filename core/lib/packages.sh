@@ -113,7 +113,7 @@ pacman_conf_enable_multilib() {
 # ensure_multilib: switch multilib on in the system pacman.conf and refresh the databases
 # once, so the 32-bit packages can be found.
 ensure_multilib() {
-  local file=/etc/pacman.conf
+  local file=${DEMIARCH_DESTDIR:-}/etc/pacman.conf
   if [[ -n ${DEMIARCH_DRY_RUN:-} ]]; then
     if [[ ! -f $file ]] || ! grep -q '^\[multilib\]' "$file"; then
       echo "would switch on the multilib repository"

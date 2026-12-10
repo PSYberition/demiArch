@@ -166,3 +166,41 @@ desktop_vesktop_setup() {
   apps_write_once "$marker" 644 <<<'midnight-discord.css turned on by Demiarch' >/dev/null
   echo "Vesktop uses the midnight-discord theme"
 }
+
+# ───────────────────────────────────────────────────────────────────────────────────── steam ──
+# Millennium and the Material-Theme skin (berition's, github.com/kuska1/Material-Theme, MIT),
+# pinned for this Demiarch release. Millennium is its official Linux release tarball; the skin
+# is one commit's archive. Both checked against these SHA-256s.
+DEMIARCH_MILLENNIUM_VERSION=3.6.3
+DEMIARCH_MILLENNIUM_SHA256=9d9a5f8448cf92f4634d6ea49b5263409157cccf5b68a8ff10e962c8d7e52c28
+DEMIARCH_STEAM_SKIN_COMMIT=a5b21f41b207464478a5462dcc23a1fe7a900b54
+DEMIARCH_STEAM_SKIN_SHA256=fe6fbfa56a4a2fbd7368f4ea8af84073d5c9359884a08c8138eb5a14895e4c05
+
+# desktop_steam_setup: Millennium in /usr/lib/millennium (where its bootstraps expect it) and
+# the skin in /usr/share/demiarch, both root's; demiarch-steam, which the launcher opens and
+# which hooks them into Steam from its second start; and the first Millennium settings
+# (berition's, with its updaters off) and colors.
+desktop_steam_setup() {
+  local home dest=$DEMIARCH_DESTDIR v=$DEMIARCH_MILLENNIUM_VERSION c=$DEMIARCH_STEAM_SKIN_COMMIT
+  home=$(config_home)
+  if pacman -Qqo /usr/lib/millennium >/dev/null 2>&1; then
+    echo "Millennium comes from a pacman package here, so Demiarch leaves it to pacman"
+  else
+    apps_install_pinned Millennium "$v" \
+      "https://github.com/SteamClientHomebrew/Millennium/releases/download/v$v/millennium-v$v-linux-x86_64.tar.gz" \
+      "$DEMIARCH_MILLENNIUM_SHA256" "$dest/usr/lib/millennium" usr/lib/millennium
+    # The release tarball has no execute bits; Millennium's own installer adds them too.
+    if [[ -z ${DEMIARCH_DRY_RUN:-} && -d $dest/usr/lib/millennium ]]; then
+      local f
+      for f in libmillennium_luavm_x64 libmillennium_luavm_x86 libmillennium_pvs64; do
+        [[ -f $dest/usr/lib/millennium/$f ]] && as_root chmod 755 "$dest/usr/lib/millennium/$f"
+      done
+    fi
+  fi
+  apps_install_pinned Material-Theme "$c" "https://codeload.github.com/kuska1/Material-Theme/tar.gz/$c" \
+    "$DEMIARCH_STEAM_SKIN_SHA256" "$dest/usr/share/demiarch/steam-skins/Material-Theme" "Material-Theme-$c"
+  managed_file "$DEMIARCH_ROOT/packages/steam/demiarch-steam" "$dest/usr/local/bin/demiarch-steam" 755
+  apps_first_copy "$DEMIARCH_ROOT/packages/steam/millennium-config.json" "$home/.config/millennium/config.json"
+  apps_first_copy "$DEMIARCH_ROOT/packages/steam/matugen.css" "$home/.local/state/demiarch/steam-matugen.css"
+  return 0
+}

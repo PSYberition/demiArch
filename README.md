@@ -116,6 +116,12 @@ them with every one ticked; press Space to untick any you don't want.
   theme goes on from Spotify's second start (the first one downloads Spotify).
 - **Vesktop** (Discord), with berition's midnight-discord theme in the
   wallpaper colors, from the vetted `vesktop-bin`.
+- **Steam**, with the 32-bit graphics libraries for this computer's GPU, plus
+  Millennium and berition's Material-Theme skin in the wallpaper colors. Both
+  are pinned per Demiarch release (SHA-256 checked) with Millennium's own
+  updater off, so `demiarch update` only moves them to what a newer stable
+  release pins. Millennium can hook Steam only after Steam's first
+  self-update, so the theme is there from Steam's second start.
 
 Everything else the desktop needs (terminal, launcher, bar, notifications,
 lock screen, and so on) is always installed. The apps you turned off are

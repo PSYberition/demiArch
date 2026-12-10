@@ -66,6 +66,13 @@ input_path = './templates/spicetify.ini'
 output_path = '~/.config/spicetify/Themes/Demiarch/color.ini'
 post_hook = 'demiarch-spotify colors >/dev/null 2>&1 || true'
 
+# Steam (Millennium's Material-Theme): written outside Steam's folders, which Steam creates
+# itself on its first start, and copied into the skin by demiarch-steam.
+[templates.steam]
+input_path = './templates/steam.css'
+output_path = '~/.local/state/demiarch/steam-matugen.css'
+post_hook = 'demiarch-steam colors >/dev/null 2>&1 || true'
+
 [templates.vesktop]
 input_path = './templates/vesktop.css'
 output_path = '~/.config/vesktop/themes/midnight-discord.css'

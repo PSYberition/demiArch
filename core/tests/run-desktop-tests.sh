@@ -176,7 +176,7 @@ optional_apps_agree() {
     line=${line#\"}; apps+="${line%%|*} "
   done <<< "$wizard"
   [[ ${apps% } == "$DEMIARCH_OPTIONAL_APPS" ]] || return 1
-  for app in btop nvim spotify vesktop; do
+  for app in btop nvim spotify vesktop steam; do
     [[ " $DEMIARCH_OPTIONAL_APPS " == *" $app "* ]] || return 1
     [[ " $(desktop_profile_modules standard) " == *" $app "* ]] || return 1
     [[ " $(desktop_profile_modules tiling) " == *" $app "* ]] || return 1
@@ -243,6 +243,39 @@ spicetify_pinned() {
   [[ $DEMIARCH_SPICETIFY_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && $DEMIARCH_SPICETIFY_SHA256 =~ ^[0-9a-f]{64}$ ]] \
     && grep -q 'check_spicetify_update 0' "$repo/packages/spotify/demiarch-spotify" \
     && [[ $(module_get spotify repo) == *spotify-launcher* ]]
+}
+
+# Steam: Millennium and the skin are pinned with checksums, and demiarch-steam leaves the first
+# start alone (Steam has not updated itself yet), then hooks Millennium in, copies the pinned
+# skin and the colors, and switches Millennium's updaters off.
+steam_millennium_pinned() {
+  [[ $DEMIARCH_MILLENNIUM_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && $DEMIARCH_MILLENNIUM_SHA256 =~ ^[0-9a-f]{64}$ \
+    && $DEMIARCH_STEAM_SKIN_COMMIT =~ ^[0-9a-f]{40}$ && $DEMIARCH_STEAM_SKIN_SHA256 =~ ^[0-9a-f]{64}$ ]] || return 1
+  [[ $(jq -r '.general.checkForMillenniumUpdates' "$repo/packages/steam/millennium-config.json") == false \
+    && $(jq -r '.themes.activeTheme' "$repo/packages/steam/millennium-config.json") == Material-Theme ]] || return 1
+  [[ $(module_get steam setup) == desktop_steam_setup ]]
+}
+
+steam_hooked_from_second_start() {
+  local home=$work/steam-home mil=$work/millennium skin=$work/skin run
+  mkdir -p "$home/.local/share/Steam" "$mil" "$skin/css/main/colors" "$home/.config/millennium" "$home/.local/state/demiarch"
+  touch "$mil/libmillennium_x86.so" "$mil/libmillennium_bootstrap_x86.so"
+  echo v1 > "$skin/.demiarch-version"
+  echo '{"general": {"checkForMillenniumUpdates": true}}' > "$home/.config/millennium/config.json"
+  echo ':root { --x: 1; }' > "$home/.local/state/demiarch/steam-matugen.css"
+  printf '#!/bin/sh\necho started >> %q/steam-runs\n' "$work" > "$work/fake-steam"; chmod +x "$work/fake-steam"
+  run() { HOME=$home XDG_CONFIG_HOME= XDG_STATE_HOME= DEMIARCH_MILLENNIUM_DIR=$mil DEMIARCH_STEAM_SKIN_SOURCE=$skin \
+    DEMIARCH_STEAM_BIN=$work/fake-steam PATH=/usr/bin:/bin "$repo/packages/steam/demiarch-steam"; }
+  run || return 1
+  [[ ! -e $home/.local/share/Steam/ubuntu12_32/libXtst.so.6 ]] || return 1   # first start: plain Steam
+  mkdir -p "$home/.local/share/Steam/ubuntu12_32" "$home/.local/share/Steam/steamui"
+  touch "$home/.local/share/Steam/ubuntu12_32/steamclient.so"
+  run || return 1
+  [[ $(readlink "$home/.local/share/Steam/ubuntu12_32/libXtst.so.6") == "$mil/libmillennium_bootstrap_x86.so" ]] || return 1
+  [[ $(< "$home/.local/share/Steam/steamui/skins/Material-Theme/.demiarch-version") == v1 ]] || return 1
+  grep -q -- '--x: 1' "$home/.local/share/Steam/steamui/skins/Material-Theme/css/main/colors/matugen.css" || return 1
+  [[ $(jq -r '.general.checkForMillenniumUpdates' "$home/.config/millennium/config.json") == false ]] || return 1
+  (( $(wc -l < "$work/steam-runs") == 2 ))
 }
 
 rules_cover_everyday_apps() {
@@ -700,6 +733,8 @@ check "berition's Neovim config is copied once, never over your own" nvim_config
 check "Vesktop's midnight theme is turned on once" vesktop_theme_on_once
 check "demiarch-btop restarts btop for new colors and ends when btop quits" btop_wrapper_restarts
 check "Spicetify is pinned with its update check off" spicetify_pinned
+check "Millennium and Material-Theme are pinned, with Millennium's updaters off" steam_millennium_pinned
+check "demiarch-steam hooks Millennium in from Steam's second start" steam_hooked_from_second_start
 check "nvidia hardware layer has the graphics environment and both monitors" machine_nvidia
 check "a virtual machine gets software rendering and no nvidia environment" machine_virtual
 check "a laptop hardware layer uses the keymap and reverses touchpad scrolling" machine_laptop_touchpad

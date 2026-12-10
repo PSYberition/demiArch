@@ -587,6 +587,7 @@ WIZ_APPS=(
   "nvim|Neovim|Set up like berition, in the wallpaper colors"
   "spotify|Spotify|Themed by Spicetify in the wallpaper colors"
   "vesktop|Vesktop (Discord)|With the midnight theme in the wallpaper colors"
+  "steam|Steam|With Millennium and Material-Theme in the wallpaper colors"
 )
 
 # wiz_screen_apps: which default apps to install. All are ticked; Space turns one off. Not

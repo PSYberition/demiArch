@@ -68,6 +68,8 @@ fresh_machine() {
   FAKE=$work/machine.$RANDOM$RANDOM
   mkdir -p "$FAKE"/{root,home/alex,lib} "$FAKE/root/usr/lib/modules/6.12.1-arch1-1"
   : > "$FAKE/installed"; : > "$FAKE/enabled"; : > "$FAKE/calls"
+  # Steam (a default app) switches on multilib in the machine's pacman.conf.
+  mkdir -p "$FAKE/root/etc"; cp "$fixtures/pacman-default.conf" "$FAKE/root/etc/pacman.conf"
   printf 'alex:x:1000:1000::%s:/bin/bash\n' "$FAKE/home/alex" > "$FAKE/passwd"
   TOOLBOX=$FAKE/lib/demiarch
   toolbox_copy "$repo" "$TOOLBOX"
