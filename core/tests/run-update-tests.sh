@@ -61,6 +61,12 @@ if [[ -n ${2:-} ]]; then grep "^$2:" "$FAKE/passwd"; else cat "$FAKE/passwd"; fi
 stub xdg-mime 'echo "xdg-mime $*" >> "$FAKE/calls"
 if [[ $1 == query ]]; then cat "$FAKE/mime-${3//\//_}" 2>/dev/null; exit 0; fi
 if [[ $1 == default ]]; then echo "$2" > "$FAKE/mime-${3//\//_}"; fi'
+stub curl 'echo "curl $*" >> "$FAKE/calls"
+if [[ $* == *releases/latest* ]]; then
+  printf "{\"tag_name\": \"%s\", \"prerelease\": false}\n" "${FAKE_LATEST-v9.9.9}"
+  exit 0
+fi
+exec /usr/bin/curl "$@"'
 stub matugen 'echo "matugen $*" >> "$FAKE/calls"'
 stub sudo 'echo "sudo $*" >> "$FAKE/calls"
 if [[ $1 == -n && $2 == -v ]]; then echo "keepalive" >> "$FAKE/prompts"; exit 0; fi
@@ -88,6 +94,7 @@ fresh_machine() {
 run() {
   local rc=0
   env PATH="$stubs:$PATH" HOME="$FAKE/home/alex" USER=alex \
+    DEMIARCH_RELEASES_API="${DEMIARCH_RELEASES_API:-https://api.github.com/repos/test/test/releases/latest}" \
     DEMIARCH_DESTDIR="$FAKE/root" DEMIARCH_TOOLBOX_DIR="$TOOLBOX" DEMIARCH_NO_SUDO=1 \
     DEMIARCH_AUR_RPC="file://$work/no-aur" \
     DEMIARCH_MODULES_DIR="$FAKE/root/usr/lib/modules" \
@@ -232,10 +239,12 @@ make_remote() {
   git -C "$remote" init -q -b main
   git -C "$remote" -c user.name=t -c user.email=t@t add -A
   git -C "$remote" -c user.name=t -c user.email=t@t commit -qm "release ${1:-9.9.9}"
+  git -C "$remote" -c user.name=t -c user.email=t@t tag -a v9.9.9 -m v9.9.9
   git -C "$remote" archive --prefix=Demiarch-test/ -o "$work/remote.tar.gz" HEAD
 }
 remote_head() { git -C "$remote" rev-parse HEAD; }
 update() {
+  DEMIARCH_RELEASES_API=https://api.github.com/repos/test/test/releases/latest \
   DEMIARCH_REPO_URL=$remote DEMIARCH_UPDATE_TARBALL_URL=file://$work/remote.tar.gz \
     run update "$@"
 }
@@ -266,7 +275,7 @@ update_from_a_download_fixes_an_old_install() {
     DEMIARCH_DESTDIR="$FAKE/root" DEMIARCH_TOOLBOX_DIR="$TOOLBOX" DEMIARCH_NO_SUDO=1 \
     DEMIARCH_AUR_RPC="file://$work/no-aur" \
     DEMIARCH_REPO_URL="$remote" DEMIARCH_UPDATE_TARBALL_URL="file://$work/remote.tar.gz" \
-    NO_COLOR=1 "$unpacked/core/bin/demiarch" update --no-pacman --no-converge \
+    NO_COLOR=1 DEMIARCH_RELEASES_API=https://api.github.com/repos/test/test/releases/latest "$unpacked/core/bin/demiarch" update --no-pacman --no-converge \
     > "$FAKE/out" 2>&1 < /dev/null || rc=$?
   (( rc == 0 )) || { cat "$FAKE/out"; return 1; }
   [[ $(cat "$TOOLBOX/VERSION") == 9.9.9 ]] && ! grep -q placeholder "$TOOLBOX/tools/update" \
@@ -283,7 +292,7 @@ update_reexec_guard() {
   # Up to date: one check, no hand-over.
   update --no-pacman --no-converge || return 1
   update --no-pacman --no-converge || return 1
-  out_has 'already at main' && ! out_has 'now running'
+  out_has "already at v9.9.9" && ! out_has "now running"
 }
 
 update_checks_download() {
@@ -318,7 +327,7 @@ update_follows_a_git_checkout() {
   git -C "$remote" -c user.name=t -c user.email=t@t commit -qam "2.0.0"
   TOOLBOX=$clone/core
   saved_state none "$remote"
-  update --no-pacman --no-converge || { cat "$FAKE/out"; return 1; }
+  update --ref main --no-pacman --no-converge || { cat "$FAKE/out"; return 1; }
   [[ $(cat "$clone/core/VERSION") == 2.0.0 ]] && out_has 'now running demiArch 2.0.0'
 }
 
@@ -345,7 +354,7 @@ update_needs_an_answer() {
   local rc=0
   # No terminal and no --yes: refuse instead of hanging on pacman's question.
   setsid -w env PATH="$stubs:$PATH" DEMIARCH_DESTDIR="$FAKE/root" DEMIARCH_NO_SUDO=1 \
-    NO_COLOR=1 "$TOOLBOX/bin/demiarch" update --no-sync --no-converge \
+    NO_COLOR=1 DEMIARCH_RELEASES_API=https://api.github.com/repos/test/test/releases/latest "$TOOLBOX/bin/demiarch" update --no-sync --no-converge \
     > "$FAKE/out" 2>&1 < /dev/null || rc=$?
   (( rc != 0 )) && out_has 'Pass --yes' && ! grep -q '^pacman -Syu' "$FAKE/calls"
 }
@@ -546,7 +555,24 @@ check "install.sh: writes state.conf and installs the toolbox with toolbox_copy"
 check "install.sh: the dry-run plan names the state file" install_plan_mentions_state
 check "toolbox: the copy has the right parts and permissions" toolbox_copy_parts
 
-check "update asks for the sudo password once and stops the keepalive" sudo_asked_once_update
+# Plain update (and update rebuild) follows the latest stable GitHub release, not main; --ref
+# and a saved DEMIARCH_REF other than main still choose; a failed lookup stops.
+update_follows_latest_stable() {
+  fresh_machine; saved_state standard; make_remote
+  update --no-pacman --no-converge || { cat "$FAKE/out"; return 1; }
+  out_has 'Latest stable release: v9.9.9' && grep -q 'releases/latest' "$FAKE/calls" || return 1
+  fresh_machine; saved_state standard; make_remote
+  update rebuild --no-pacman --no-converge && out_has 'Latest stable release: v9.9.9' || return 1
+  fresh_machine; saved_state standard; make_remote
+  update --ref main --no-pacman --no-converge || return 1
+  ! out_has 'Latest stable release' || return 1
+  fresh_machine; saved_state standard; make_remote
+  FAKE_LATEST='' update --no-pacman --no-converge && return 1
+  out_has 'could not find the latest stable'
+}
+
+check "update asks for the sudo password once and stops the keepalive"
+check "update: follows the latest stable release, --ref still overrides" update_follows_latest_stable sudo_asked_once_update
 check "rebuild asks for the sudo password once and stops the keepalive" sudo_asked_once_rebuild
 check "update rebuild asks for the sudo password once and stops the keepalive" sudo_asked_once_update_rebuild
 

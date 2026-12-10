@@ -7,8 +7,9 @@
 #   demiarch update rebuild       the same: fetch, upgrade, then rebuild (said explicitly)
 #   demiarch update --dry-run     say what each step would do, change nothing
 #   demiarch update --yes         let pacman upgrade without asking
-#   demiarch update --ref REF     follow this branch or tag for this run (default: main, or
-#                                 DEMIARCH_REF in /etc/demiarch/state.conf)
+#   demiarch update --ref REF     follow this branch or tag for this run (default: the latest
+#                                 stable GitHub release; a DEMIARCH_REF other than main in
+#                                 /etc/demiarch/state.conf is followed instead)
 #   demiarch update --repo URL    fetch demiArch from another GitHub repository
 #   demiarch update --sha256 SUM  refuse the download unless its SHA-256 is SUM
 #   demiarch update --sync-only   only update the demiArch toolbox
@@ -44,6 +45,24 @@ DRY_RUN=${DEMIARCH_DRY_RUN:-}
 REBOOT_REASONS=()
 
 # ─────────────────────────────────────────────────────────────────────────────────── 1. sync ──
+# latest_stable_release URL: the tag of the latest stable GitHub release of the repository at
+# URL (GitHub's "latest" is the newest release that is not a draft or a prerelease), or nothing.
+latest_stable_release() {
+  local url=$1 repo tag
+  local api
+  if [[ -n ${DEMIARCH_RELEASES_API:-} ]]; then
+    api=$DEMIARCH_RELEASES_API   # the tests point this at their own answer
+  else
+    [[ $url =~ github\.com[:/]+([^/]+/[^/]+?)(\.git)?/?$ ]] || return 1
+    repo=${BASH_REMATCH[1]}
+    api=https://api.github.com/repos/$repo/releases/latest
+  fi
+  tag=$(curl -fsSL --max-time 20 -H 'Accept: application/vnd.github+json' "$api" 2>/dev/null \
+    | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)
+  [[ $tag =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ ]] || return 1
+  printf '%s' "$tag"
+}
+
 # remote_commit URL REF: the commit a branch or tag points at, or nothing.
 remote_commit() {
   local url=$1 ref=$2 out line sha=''
@@ -328,7 +347,16 @@ main() {
     converge=1
   fi
   [[ -n $url ]] || url=$(state_repo_url)
-  [[ -n $ref ]] || ref=$(state_ref)
+  if [[ -z $ref ]]; then
+    ref=$(state_ref)
+    # "main" is only the old default the installer saved; plain update follows the latest
+    # stable release instead. Another saved ref, --ref or DEMIARCH_REF is an explicit choice.
+    [[ $ref == main ]] && ref=''
+  fi
+  if [[ -z $ref ]]; then
+    ref=$(latest_stable_release "$url") || die "could not find the latest stable demiArch release on GitHub (offline?); try again later, or pass --ref TAG"
+    info "Latest stable release: $ref"
+  fi
   [[ $ref =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ ]] || die "$ref is not a branch, tag or commit"
 
   if on_iso; then die "this is the Arch ISO; install demiArch first, then update it"; fi
