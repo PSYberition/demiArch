@@ -90,7 +90,9 @@ hl.window_rule({
 })
 
 -- ── Dialogs ───────────────────────────────────────────────────────────────────────────────
-hl.window_rule({ name = "dialogs-float", match = { modal = true }, float = true, center = true })
+-- Tagged "dialog" so the standard desktop's window placement (windowpos.py) leaves them where
+-- they are centred.
+hl.window_rule({ name = "dialogs-float", match = { modal = true }, float = true, center = true, tag = "+dialog" })
 -- File pickers (GTK portal and in-app), with a comfortable size.
 hl.window_rule({
   name = "file-pickers",

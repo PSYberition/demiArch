@@ -63,6 +63,12 @@ hl.on("window.minimize", function(w, minimized)
 end)
 hl.on("window.active", restore)
 
+-- Window placement: windowpos.py puts each app's window back where it was closed, and
+-- cascades new windows instead of stacking them (one copy runs; see windowpos.py).
+hl.on("hyprland.start", function()
+  hl.exec_cmd(home .. "/.config/hypr/windowpos.py")
+end)
+
 hl.on("hyprland.start", function()
   hl.exec_cmd([[sh -c 'sleep 2; notify-send demiArch "Click Apps or press Super+Space to open programs. Super+/ lists the keys."']])
 end)

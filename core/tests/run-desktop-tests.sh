@@ -287,6 +287,18 @@ fonts_are_maple_with_standards() {
   ! grep -rIqi 'cartograph\|jetbrains' "$repo/desktops" "$repo/packages" "$repo/lib" "$repo/tools"
 }
 
+# Window placement is the standard desktop's alone: its module, link and autostart are there
+# and not on the tiling desktop; the script's rules and a run against a fake Hyprland pass.
+window_placement_standard_only() {
+  [[ " $(desktop_profile_modules standard) " == *" windowpos "* ]] || return 1
+  [[ " $(desktop_profile_modules tiling) " != *" windowpos "* ]] || return 1
+  [[ $(module_get windowpos links) == "desktops/shared/hypr/windowpos.py:~/.config/hypr/windowpos.py" ]] || return 1
+  grep -q 'hypr/windowpos.py' "$repo/desktops/standard/mode.lua" || return 1
+  ! grep -rq 'windowpos' "$repo/desktops/tiling" "$repo/desktops/shared/hypr/autostart.lua" || return 1
+  [[ -x $repo/desktops/shared/hypr/windowpos.py ]] || return 1
+  python3 "$tests_directory/test-windowpos.py" >/dev/null
+}
+
 # demiarch-btop restarts btop when the colors change and ends when btop is quit.
 btop_wrapper_restarts() {
   local bin=$work/btop-bin rt=$work/btop-rt pid i
@@ -1026,6 +1038,7 @@ check "demiArch never sets GTK_THEME" no_gtk_theme_env
 check "the GTK folders exist for matugen's gtk.css, with named colors and variables" gtk_folders_made
 check "the power menu is a rofi dmenu and runs the chosen action" power_menu_is_rofi
 check "Maple Mono NF is the monospace font, with each script's standard font in fontconfig" fonts_are_maple_with_standards
+check "windows are placed (remembered, cascaded) on the standard desktop only" window_placement_standard_only
 check "demiarch-btop restarts btop for new colors and ends when btop quits" btop_wrapper_restarts
 check "Spicetify is pinned with its update check off" spicetify_pinned
 check "Millennium and Material-Theme are pinned, with Millennium's updaters off" steam_millennium_pinned
