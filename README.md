@@ -81,7 +81,7 @@ launcher, and browser toolbar recolor to match. With no wallpapers yet, the
 demiArch default wallpaper is shown and the colors come from it.
 Super+Alt+C takes the colors from what is on the screen instead.
 
-Grok Bot starts at login on workspace 3 and opens with Super+G. It is built
+Grok Bot opens with Super+G (it does not start at login). It is built
 on your computer from the official Linux download (the `grok-bot-bin`
 package, from the files in `core/packages/grok-bot/`, with a tray icon), and
 `demiarch update` keeps it current. See "Grok Bot" below for how that works.
@@ -90,10 +90,11 @@ Left alone, the computer shows the animated dAh logo after five minutes
 (like Omarchy's screensaver; any key ends it), locks at ten, turns the
 screen off at eleven, and suspends at fifteen.
 
-On the first login a terminal offers to build a few Hyprland plugins: a
-moving cursor, a focus slide, an extra border, and, on the standard desktop,
-title bars with minimize, maximize, and close. It asks for your password
-once. Skip it and everything still works; you can build them any time with
+Nothing opens a window at login. A few Hyprland plugins (a moving cursor, a
+focus slide, an extra border, and, on the standard desktop, title bars with
+minimize, maximize, and close) are built by `demiarch update` or `demiarch
+converge` when run at a terminal; that asks for your password once. Without
+them everything still works; you can build them any time with
 `~/.config/hypr/plugins.sh build`.
 
 ### Default apps you can turn off
@@ -104,7 +105,7 @@ them with every one ticked; press Space to untick any you don't want.
 
 - **Brave Origin** (browser, Super+W). Vimium, Enhancer for YouTube and Dark
   Reader are added to it by a browser policy.
-- **Grok Bot** (Super+G, starts at login).
+- **Grok Bot** (Super+G).
 - **GNOME Files** (nautilus, file manager, Super+E on the standard desktop, Super+D on the tiling one).
 - **btop** (system monitor), in the wallpaper colors. The launcher opens it
   through `demiarch-btop`, which restarts it when the colors change.

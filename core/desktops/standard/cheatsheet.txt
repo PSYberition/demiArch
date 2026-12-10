@@ -12,7 +12,7 @@ The Windows key is called Super. Hold it, then tap the other key.
   Super + V          stop floating this window (or float it again)
   Super + E          open the file manager
   Super + W          open the web browser (Brave Origin; Super + B too)
-  Super + G          Grok Bot (it also starts at login, on workspace 3)
+  Super + G          Grok Bot (opens on workspace 3)
   Super + T          open a terminal
   Super + A          sound settings
   Super + N          notifications

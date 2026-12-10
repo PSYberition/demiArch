@@ -3,9 +3,8 @@
 #
 #   plugins.sh build [standard|tiling]  build and switch on the plugins for that desktop
 #                                       (default: the one ~/.config/hypr/mode.lua belongs to)
-#   plugins.sh login                    at login (autostart.lua): load them, or, when they are
-#                                       not built yet or no longer match Hyprland, open a
-#                                       terminal that offers to build them
+#   plugins.sh login                    at login (autostart.lua): load them if they are built.
+#                                       It never opens a window.
 #   plugins.sh list                     what hyprpm has
 #
 # Both desktops: dynamic-cursors, hyprfocus and borders-plus-plus. The standard desktop also
@@ -97,8 +96,9 @@ login() {
   command -v hyprpm >/dev/null || return 0
   if [[ -f $built ]] && hyprpm reload; then return 0; fi
   [[ -f $skip ]] && return 0
-  command -v ghostty >/dev/null || return 0
-  ghostty --class=org.demiarch.float --title="demiArch: Hyprland plugins" -e "$0" offer
+  # No window opens at login: PSY wants no front-end app at startup. The plugins are built by
+  # "demiarch update" / "demiarch converge" at a terminal, or by "plugins.sh build" by hand.
+  return 0
 }
 
 case ${1:-} in

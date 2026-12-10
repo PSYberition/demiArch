@@ -31,6 +31,4 @@ hl.on("hyprland.start", function()
   -- the install opens a terminal offering to build the plugins.
   hl.exec_cmd(home .. "/.config/hypr/wallpaper.sh start")
   hl.exec_cmd(home .. "/.config/hypr/plugins.sh login")
-  -- Grok Bot, once the grok-bot module has built it (a machine without it just skips this).
-  hl.exec_cmd("sh -c 'command -v grok-bot >/dev/null && exec grok-bot'")
 end)

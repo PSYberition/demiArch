@@ -415,6 +415,18 @@ wobbly_windows_like_berition() {
     && grep -qF 'hl.window_rule({ match = { float = false }, no_wobble = true })' "$f/rules.lua"
 }
 
+# No front-end app opens at login: Grok Bot is not started by autostart, and the plugins login
+# step never opens a terminal. The shared autostart.lua is a managed link, so converge on an
+# existing install replaces it too.
+no_gui_app_at_login() {
+  local f=$repo/desktops/shared/hypr
+  ! grep -q 'grok-bot' "$f/autostart.lua" || return 1
+  ! sed -n '/^login() {/,/^}/p' "$f/plugins.sh" | grep -q 'ghostty' || return 1
+  for d in standard tiling; do
+    grep -q 'shared/hypr/autostart.lua:hypr/autostart.lua' "$repo/desktops/$d/profile.conf" || return 1
+  done
+}
+
 loading_screen_wired() {
   local name auto=$repo/desktops/shared/hypr/autostart.lua py=$repo/desktops/shared/hypr/loading.py
   for name in standard tiling; do
@@ -744,7 +756,7 @@ grok_bot_wired() {
   binds=$repo/desktops/shared/hypr/binds.lua
   [[ $(grep -c 'SUPER + G"' "$binds") == 1 ]] || return 1
   ! grep -rn 'SUPER + G"' "$repo"/desktops/standard "$repo"/desktops/tiling "$repo"/desktops/shared/hypr/plugins.lua || return 1
-  grep -q 'command -v grok-bot' "$repo/desktops/shared/hypr/autostart.lua" \
+  ! grep -q "command -v grok-bot" "$repo/desktops/shared/hypr/autostart.lua" \
     && grep -q 'class = "^(grok-bot)$"' "$repo/desktops/shared/hypr/rules.lua" \
     && grep -q 'workspace = "3 silent"' "$repo/desktops/shared/hypr/rules.lua" \
     && grep -q 'Super + G' "$repo/desktops/standard/cheatsheet.txt" \
@@ -950,13 +962,14 @@ check "the dA mark is on the Apps button and follows the theme" start_button_mar
 check "the browser color helper accepts only a color and fixes loose policy folders" browser_color_helper
 check "screensaver, then lock, then screen off; one lock path" idle_order
 check "kernel messages stay off the login console" quiet_console
-check "Grok Bot is a default app on both desktops (module, autostart, workspace 3, Super+G)" grok_bot_wired
+check "Grok Bot is a default app on both desktops (module, workspace 3, Super+G, not at login)" grok_bot_wired
 check "the Grok Bot binary is never shipped in the repo" grok_bot_not_shipped
 check "the Grok Bot updater validates the feed, builds as the user and installs with sudo pacman -U" grok_bot_updater
 check "a Grok Bot problem is only a warning" grok_bot_failure_is_soft
 check "a hand-copied update-grok-bot is replaced by the demiArch one" grok_bot_adopts_old_updater
 check "matugen colors both desktops from the wallpaper, the default one, or the screen" wallpaper_colors
 check "both desktops get PSY's plugins, standard adds title bars, all guarded" plugins_ok
+check "no front-end app opens at login (Grok Bot, plugins offer)" no_gui_app_at_login
 
 printf '\n%d passed, %d failed\n' "$passed" "$failed"
 (( failed == 0 ))
