@@ -17,6 +17,12 @@ post_hook = 'hyprctl reload >/dev/null 2>&1 || true'
 input_path = './templates/hyprtoolkit.conf'
 output_path = '~/.config/hypr/hyprtoolkit.conf'
 
+[templates.ghostty]
+input_path = './templates/ghostty.conf'
+output_path = '~/.config/ghostty/matugen'
+post_hook = 'pkill -USR2 -x ghostty || true'
+
+# kitty, the terminal before Ghostty, for installs that still have it.
 [templates.kitty]
 input_path = './templates/kitty.conf'
 output_path = '~/.config/kitty/matugen.conf'

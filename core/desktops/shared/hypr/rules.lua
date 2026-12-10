@@ -62,20 +62,22 @@ hl.window_rule({
 })
 
 -- ── Terminal ──────────────────────────────────────────────────────────────────────────────
--- The standard desktop remembers each app's size (persistent_size). Kitty keeps a huge
--- size if it was ever maximised or stretched, so it starts at the default size every
--- time instead. This only turns remembered sizes off; the standard desktop still floats
--- and centres it. The tiling desktop is unchanged: kitty still tiles.
+-- The standard desktop remembers each app's size (persistent_size, the "standard-size" rule
+-- in mode.lua). A terminal keeps a huge size if it was ever maximised or stretched, so
+-- Ghostty (and kitty, on installs that still have it) starts at its own default size every
+-- time instead. This only turns remembered sizes off; the standard desktop still floats and
+-- centres it. The tiling desktop is unchanged: the terminal still tiles.
 hl.window_rule({
-  name = "kitty-fresh-size",
-  match = { class = "^kitty$" },
+  name = "terminal-fresh-size",
+  match = { class = "^(com.mitchellh.ghostty|kitty)$" },
   persistent_size = false,
 })
 
--- The screensaver: a fullscreen kitty per screen, started by hypridle (screensaver.sh).
+-- The screensaver: a fullscreen Ghostty per screen, started by hypridle (screensaver.sh).
+-- demiarch-screensaver is the kitty class older installs used.
 hl.window_rule({
   name = "screensaver",
-  match = { class = "^demiarch-screensaver$" },
+  match = { class = "^(org.demiarch.screensaver|demiarch-screensaver)$" },
   fullscreen = true,
   idle_inhibit = "none",
 })
@@ -117,7 +119,7 @@ hl.window_rule({
 -- Small control windows float: sound, network, the key list, Bluetooth in a terminal.
 hl.window_rule({
   name = "utilities-float",
-  match = { class = "^(org.pulseaudio.pavucontrol|nm-connection-editor|demiarch-float|"
+  match = { class = "^(org.pulseaudio.pavucontrol|nm-connection-editor|org.demiarch.float|demiarch-float|"
     .. "org.gnome.Calculator|xdg-desktop-portal-hyprland)$" },
   float = true,
   center = true,

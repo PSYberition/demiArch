@@ -73,7 +73,7 @@ The installer offers three options:
   keyboard, with a bar along the top. Super+B hides or shows the bar.
 - **No desktop** — the base system only, with a text login.
 
-Both desktops include a terminal, the Brave Origin browser, the Grok Bot
+Both desktops include the Ghostty terminal, the Brave Origin browser, the Grok Bot
 app, a file manager, a launcher, a lock screen, and notifications. The desktop takes its colors
 from your wallpaper: put pictures in `~/Pictures/wallpapers` and press
 Super+Alt+B for the next one, and the borders, terminal, bar, notifications,
@@ -296,7 +296,7 @@ from `~/Pictures/wallpapers`, falls back to the default in
 `core/desktops/shared/wallpapers/` (linked to
 `~/.config/hypr/wallpapers/demiarch-default.jpg`, so your own folder is
 never touched), or takes a picture of the screen, and the templates in
-`core/desktops/shared/matugen/` write Hyprland, kitty, Waybar, swaync, wofi,
+`core/desktops/shared/matugen/` write Hyprland, Ghostty, Waybar, swaync, wofi,
 and hyprtoolkit colors. The Brave Origin toolbar color is a machine policy
 in `/etc/brave/policies/managed/color.json`, which an account cannot write.
 matugen writes the color to `~/.local/state/demiarch/brave-color`, and a

@@ -97,8 +97,8 @@ login() {
   command -v hyprpm >/dev/null || return 0
   if [[ -f $built ]] && hyprpm reload; then return 0; fi
   [[ -f $skip ]] && return 0
-  command -v kitty >/dev/null || return 0
-  kitty --class demiarch-float --title "Demiarch: Hyprland plugins" -e "$0" offer
+  command -v ghostty >/dev/null || return 0
+  ghostty --class=org.demiarch.float --title="Demiarch: Hyprland plugins" -e "$0" offer
 }
 
 case ${1:-} in

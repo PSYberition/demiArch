@@ -3,7 +3,7 @@
 
 local home = os.getenv("HOME") or ""
 local hypr = home .. "/.config/hypr/"
-local term = "kitty"
+local term = "ghostty"
 
 -- Apps (berition's keys, mapped to the apps Demiarch installs)
 hl.bind("SUPER + SPACE", hl.dsp.exec_cmd(hypr .. "launcher.sh"))
@@ -14,7 +14,7 @@ hl.bind("SUPER + A", hl.dsp.exec_cmd("pavucontrol"))
 hl.bind("SUPER + N", hl.dsp.exec_cmd("swaync-client -t -sw"))
 hl.bind("SUPER + B", hl.dsp.exec_cmd(hypr .. "bar.sh toggle"))
 hl.bind("SUPER + G", hl.dsp.exec_cmd("grok-bot"))
-hl.bind("SUPER + slash", hl.dsp.exec_cmd(term .. " --class demiarch-float -e less " .. hypr .. "cheatsheet.txt"))
+hl.bind("SUPER + slash", hl.dsp.exec_cmd(term .. " --class=org.demiarch.float -e less " .. hypr .. "cheatsheet.txt"))
 hl.bind("SUPER + Escape", hl.dsp.exec_cmd(hypr .. "power.sh"))
 
 -- Windows

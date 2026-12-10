@@ -1,30 +1,30 @@
 #!/usr/bin/env bash
 # The screensaver, the way Omarchy does it: the Demiarch logo drawn by terminaltexteffects
-# (tte) in a fullscreen kitty on every screen. hypridle starts it after five minutes; any key,
+# (tte) in a fullscreen Ghostty on every screen. hypridle starts it after five minutes; any key,
 # or moving focus away, ends it. The lock screen still comes at ten minutes.
 #
-#   screensaver.sh start   one kitty per screen (does nothing if one is already up)
-#   screensaver.sh run     what each kitty runs: random tte effects until there is input
+#   screensaver.sh start   one Ghostty per screen (does nothing if one is already up)
+#   screensaver.sh run     what each Ghostty runs: random tte effects until there is input
 #
 # The logo is the dA mark, ~/.config/hypr/screensaver.txt (screensaver-small.txt on small
 # screens). It fades from the wallpaper's primary color (matugen) into the Demiarch cyan.
 set -uo pipefail
 
-class=demiarch-screensaver
+class=org.demiarch.screensaver
 logo=${XDG_CONFIG_HOME:-$HOME/.config}/hypr/screensaver.txt
 small=${XDG_CONFIG_HOME:-$HOME/.config}/hypr/screensaver-small.txt
 colors=${XDG_CONFIG_HOME:-$HOME/.config}/hypr/matugen/hyprland.lua
 
 start() {
   command -v tte >/dev/null || exit 0
-  pgrep -u "$(id -u)" -f "kitty --class $class" >/dev/null && exit 0
+  pgrep -u "$(id -u)" -f -- "--class=$class" >/dev/null && exit 0
   local focused m
   focused=$(hyprctl monitors -j | jq -r '.[] | select(.focused) | .name')
   for m in $(hyprctl monitors -j | jq -r '.[].name'); do
     hyprctl dispatch "hl.dsp.focus({ monitor = \"$m\" })" >/dev/null
-    hyprctl dispatch "hl.dsp.exec_cmd(\"kitty --class $class -o background=#000000 \
--o background_opacity=1 -o window_padding_width=0 -o cursor_blink_interval=0 \
--o confirm_os_window_close=0 $0 run\")" >/dev/null
+    hyprctl dispatch "hl.dsp.exec_cmd(\"ghostty --class=$class --background=#000000 \
+--background-opacity=1 --window-padding-x=0 --window-padding-y=0 --cursor-style-blink=false \
+--confirm-close-surface=false --gtk-single-instance=false -e $0 run\")" >/dev/null
   done
   hyprctl dispatch "hl.dsp.focus({ monitor = \"$focused\" })" >/dev/null
 }
@@ -41,7 +41,7 @@ in_focus() { hyprctl activewindow -j 2>/dev/null | jq -e ".class == \"$class\"" 
 stop() {
   hyprctl eval 'hl.config({ cursor = { invisible = false } })' >/dev/null 2>&1
   pkill -u "$(id -u)" -x tte 2>/dev/null
-  pkill -u "$(id -u)" -f "kitty --class $class" 2>/dev/null
+  pkill -u "$(id -u)" -f -- "--class=$class" 2>/dev/null
   exit 0
 }
 

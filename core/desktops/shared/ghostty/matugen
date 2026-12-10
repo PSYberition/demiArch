@@ -1,0 +1,7 @@
+# Ghostty's colors until matugen first runs: PSY's berition palette. matugen replaces the copy
+# in ~/.config/ghostty/matugen with the wallpaper's colors.
+background = #131318
+foreground = #e4e1e9
+cursor-color = #c1c1ff
+selection-background = #404178
+selection-foreground = #e1dfff

@@ -47,7 +47,7 @@
     "format-ethernet": "󰈀 Wired",
     "format-disconnected": "󰖪 Offline",
     "tooltip-format": "{ifname}: {ipaddr}. Click to change the network",
-    "on-click": "kitty --class demiarch-float -e nmtui"
+    "on-click": "ghostty --class=org.demiarch.float -e nmtui"
   },
   "bluetooth": {
     "format": " {status}",
@@ -55,7 +55,7 @@
     "format-off": "󰂲 Off",
     "format-disabled": "󰂲 Off",
     "tooltip-format": "Bluetooth: click to pair or connect",
-    "on-click": "kitty --class demiarch-float -e bluetui"
+    "on-click": "ghostty --class=org.demiarch.float -e bluetui"
   },
   "custom/notifications": {
     "tooltip": false,

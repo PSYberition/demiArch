@@ -679,7 +679,7 @@ desktop_colors_setup() {
   local user home pair src dst
   user=$(config_user)
   home=$(config_home "$user")
-  for pair in waybar/colors.css waybar/mark.svg swaync/colors.css wofi/colors.css; do
+  for pair in waybar/colors.css waybar/mark.svg swaync/colors.css wofi/colors.css ghostty/matugen; do
     src=$DEMIARCH_ROOT/desktops/shared/$pair dst=$home/.config/$pair
     [[ -e $dst ]] && continue
     if [[ -n ${DEMIARCH_DRY_RUN:-} ]]; then echo "would write the first $dst"; continue; fi
@@ -741,3 +741,7 @@ desktop_plugins_setup() {
     PATH="/usr/local/bin:/usr/bin" "$script" build "$profile" \
     || warn "the Hyprland plugins did not build; they are offered again at the next login"
 }
+
+# The default apps' own setup (the terminal, btop, Neovim, Spotify, Vesktop, Steam).
+# shellcheck source=core/lib/apps.sh
+source "$DEMIARCH_ROOT/lib/apps.sh"

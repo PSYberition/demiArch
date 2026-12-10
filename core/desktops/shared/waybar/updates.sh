@@ -147,7 +147,7 @@ case ${1:-show} in
   show)    show ;;
   refresh) refresh ;;
   update)
-    exec kitty --class demiarch-float --title "Demiarch update" -e bash -c \
+    exec ghostty --class=org.demiarch.float --title="Demiarch update" -e bash -c \
       'demiarch update; echo; read -rp "Press Enter to close. " _; "$1" refresh' _ "$0" ;;
   roadmap) exec xdg-open "$roadmap" ;;
   *)       sed -n '2,12p' "$0" >&2; exit 1 ;;

@@ -102,21 +102,26 @@ modes_differ() {
 }
 
 # Games, Steam, dialogs and Picture-in-Picture have rules both desktops share.
-# Kitty is special on the standard desktop: remembered sizes would open it huge. Kitty also
-# remembers its own size and maximized state (remember_window_size, on by default); the
-# matugen kitty template, which kitty.conf includes, turns that off.
-kitty_does_not_remember_size() {
+# The terminal is special on the standard desktop: remembered sizes would open it huge.
+# kitty (older installs) also remembers its own size, which its matugen template turns off.
+# Ghostty is the terminal now: its Demiarch settings never open it maximized and do not ask
+# before closing, and Ctrl+C copies a selection, else interrupts.
+terminal_does_not_remember_size() {
   grep -Eq '^remember_window_size[[:space:]]+no$' "$repo/desktops/shared/matugen/templates/kitty.conf" || return 1
+  local ghostty=$repo/desktops/shared/ghostty/demiarch.conf
+  grep -qx 'confirm-close-surface = false' "$ghostty" && grep -qx 'maximize = false' "$ghostty" \
+    && grep -qx 'keybind = performable:ctrl+c=copy_to_clipboard' "$ghostty" \
+    && grep -qx 'keybind = ctrl+v=paste_from_clipboard' "$ghostty" || return 1
   local rules=$repo/desktops/shared/hypr/rules.lua
   grep -q 'persistent_size = true' "$repo/desktops/standard/mode.lua" || return 1
   ! grep -q 'persistent_size' "$repo/desktops/tiling/mode.lua" || return 1
-  # One shared rule, class exactly kitty, turns remembered sizes off and does not
+  # One shared rule, for Ghostty and kitty, turns remembered sizes off and does not
   # float or size the window, so the tiling desktop still tiles it.
   awk '
     /hl.window_rule\(\{/ { buf = $0; block = 1; next }
     block { buf = buf "\n" $0 }
     block && /\}\)/ {
-      if (buf ~ /class = "\^kitty\$"/) {
+      if (buf ~ /class = "\^\(com\.mitchellh\.ghostty\|kitty\)\$"/) {
         found = 1
         if (buf ~ /persistent_size = false/ && buf !~ /float = true/ && buf !~ /size = \{/)
           ok = 1
@@ -125,6 +130,40 @@ kitty_does_not_remember_size() {
     }
     END { exit !(found && ok) }
   ' "$rules"
+}
+
+# Ghostty replaced kitty everywhere the desktop opens a terminal; kitty is no longer installed
+# by either desktop, and the Ghostty classes are valid GTK application ids (they need a dot).
+ghostty_is_the_terminal() {
+  local name hits
+  for name in standard tiling; do
+    [[ " $(desktop_profile_modules "$name") " == *" ghostty "* ]] || return 1
+    [[ " $(desktop_profile_modules "$name") " != *" kitty "* ]] || return 1
+  done
+  [[ $(module_get screensaver repo) == *ghostty* && $(module_get screensaver repo) != *kitty* ]] || return 1
+  grep -q 'local term = "ghostty"' "$repo/desktops/shared/hypr/binds.lua" || return 1
+  hits=$(grep -l 'kitty --class\|exec kitty\|"kitty ' "$repo"/desktops/shared/hypr/*.sh \
+    "$repo"/desktops/shared/waybar/updates.sh "$repo"/desktops/*/waybar.jsonc "$repo"/desktops/shared/hypr/*.lua 2>/dev/null || true)
+  [[ -z $hits ]] || return 1
+  grep -q 'ghostty --class=org.demiarch.float' "$repo/desktops/shared/waybar/updates.sh" \
+    && grep -q 'class=org.demiarch.screensaver' "$repo/desktops/shared/hypr/screensaver.sh" \
+    && grep -q 'org.demiarch.float' "$repo/desktops/shared/hypr/rules.lua" \
+    && grep -q 'org.demiarch.screensaver' "$repo/desktops/shared/hypr/rules.lua" \
+    && grep -q "output_path = '~/.config/ghostty/matugen'" "$repo/desktops/shared/matugen/config.toml" \
+    && [[ -f $repo/desktops/shared/ghostty/matugen ]]
+}
+
+# On a fresh account the terminal setup writes a Ghostty config that reads both files, and a
+# second run leaves the person's config alone.
+ghostty_config_written_once() {
+  local home=$work/ghostty-home
+  mkdir -p "$home"
+  ( HOME=$home USER=$(id -un) DEMIARCH_USER=$(id -un) desktop_terminal_setup >/dev/null ) || return 1
+  grep -qx 'config-file = ?demiarch' "$home/.config/ghostty/config" \
+    && grep -qx 'config-file = ?matugen' "$home/.config/ghostty/config" || return 1
+  echo 'font-size = 13' >> "$home/.config/ghostty/config"
+  ( HOME=$home USER=$(id -un) DEMIARCH_USER=$(id -un) desktop_terminal_setup >/dev/null ) || return 1
+  grep -qx 'font-size = 13' "$home/.config/ghostty/config"
 }
 
 rules_cover_everyday_apps() {
@@ -573,7 +612,9 @@ check "standard and tiling list real modules and real files" profiles_ok
 check "the entry file pulls in every small layer, and each is linked" layers_ok
 check "standard floats with Alt+Tab; tiling uses berition's layout and keys" modes_differ
 check "rules cover games, Steam, dialogs, Picture-in-Picture and Xwayland" rules_cover_everyday_apps
-check "kitty does not remember a huge size on the standard desktop" kitty_does_not_remember_size
+check "the terminal does not remember a huge size on the standard desktop" terminal_does_not_remember_size
+check "Ghostty is the terminal everywhere (binds, bar, screensaver, update button)" ghostty_is_the_terminal
+check "the Ghostty config is written once and then left alone" ghostty_config_written_once
 check "nvidia hardware layer has the graphics environment and both monitors" machine_nvidia
 check "a virtual machine gets software rendering and no nvidia environment" machine_virtual
 check "a laptop hardware layer uses the keymap and reverses touchpad scrolling" machine_laptop_touchpad

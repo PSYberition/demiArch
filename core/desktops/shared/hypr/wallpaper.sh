@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Wallpaper and wallpaper colors, the way berition does it: pick a wallpaper, let matugen take
-# the colors from it, and every program that follows matugen recolors (Hyprland borders, kitty,
+# the colors from it, and every program that follows matugen recolors (Hyprland borders, Ghostty,
 # the bar, notifications, the launcher, the Brave Origin toolbar).
 #
 #   wallpaper.sh start    at login: the next wallpaper from the folder, or, with an empty
