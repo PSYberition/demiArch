@@ -60,9 +60,11 @@ main() {
     shift
   done
   if on_iso; then die "this is the Arch ISO, not an installed system; install demiArch first"; fi
-  if [[ $EUID -ne 0 && -z ${DEMIARCH_DRY_RUN:-} && -z ${DEMIARCH_NO_SUDO:-} ]]; then
-    command -v sudo >/dev/null || die "this needs root. Run it as root: demiarch rebuild"
-    exec sudo "$DEMIARCH_ROOT/bin/demiarch" rebuild "${args[@]}"
+  if [[ $EUID -ne 0 && -z ${DEMIARCH_DRY_RUN:-} && -z ${DEMIARCH_NO_SUDO:-} && -z ${DEMIARCH_SUDO_SESSION:-} ]]; then
+    # One password prompt here; the timestamp is kept fresh for the whole run (sudo_session_start).
+    sudo_session_start rebuild
+    sudo env DEMIARCH_SUDO_SESSION=1 "$DEMIARCH_ROOT/bin/demiarch" rebuild "${args[@]}"
+    return $?
   fi
   local rc=0
   DEMIARCH_NO_SUDO=1 "$DEMIARCH_ROOT/tools/converge" "${args[@]}" || rc=$?

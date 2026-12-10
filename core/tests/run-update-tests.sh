@@ -59,7 +59,11 @@ stub uname 'echo "${FAKE_KERNEL:-6.12.1-arch1-1}"'
 stub getent '[[ $1 == passwd ]] || exit 2
 if [[ -n ${2:-} ]]; then grep "^$2:" "$FAKE/passwd"; else cat "$FAKE/passwd"; fi'
 stub matugen 'echo "matugen $*" >> "$FAKE/calls"'
-stub sudo 'echo "sudo $*" >> "$FAKE/calls"; exec "$@"'
+stub sudo 'echo "sudo $*" >> "$FAKE/calls"
+if [[ $1 == -n && $2 == -v ]]; then echo "keepalive" >> "$FAKE/prompts"; exit 0; fi
+if [[ $1 == -v ]]; then echo "prompt" >> "$FAKE/prompts"; exit 0; fi
+[[ $1 == -n ]] && shift
+exec "$@"'
 # cmp is not on a base Arch install, so nothing may need it.
 stub cmp 'echo "cmp was called" >> "$FAKE/calls"; exit 2'
 stub id '[[ $1 == -gn ]] && { echo users; exit 0; }; exec /usr/bin/id "$@"'
@@ -477,6 +481,24 @@ update_rebuild_subcommand() {
   run update --help && out_has "demiarch update rebuild"
 }
 
+# One sudo password prompt per run: the outer demiarch asks once (sudo -v) and keeps the
+# timestamp fresh with a background loop until it ends; the loop is gone afterwards.
+sudo_asked_once() {
+  fresh_machine; saved_state standard
+  env PATH="$stubs:$PATH" HOME="$FAKE/home/alex" USER=alex \
+    DEMIARCH_DESTDIR="$FAKE/root" DEMIARCH_TOOLBOX_DIR="$TOOLBOX" \
+    DEMIARCH_AUR_RPC="file://$work/no-aur" \
+    DEMIARCH_MODULES_DIR="$FAKE/root/usr/lib/modules" \
+    DEMIARCH_SYSROOT="$fixtures/amd-laptop/root" DEMIARCH_VIRT=none NO_COLOR=1 \
+    DEMIARCH_SUDO_KEEPALIVE_SECONDS=1 \
+    "$TOOLBOX/bin/demiarch" "$@" > "$FAKE/out" 2>&1 < /dev/null || { cat "$FAKE/out"; return 1; }
+  [[ $(grep -c '^sudo -v$' "$FAKE/calls") == 1 ]] || { cat "$FAKE/calls"; return 1; }
+  ! pgrep -f demiarch-sudo-keepalive >/dev/null
+}
+sudo_asked_once_update() { sudo_asked_once update --no-sync --no-pacman; }
+sudo_asked_once_rebuild() { sudo_asked_once rebuild; }
+sudo_asked_once_update_rebuild() { sudo_asked_once update rebuild --no-sync --no-pacman; }
+
 check "update: ends with a rebuild" update_ends_with_a_rebuild
 check "update rebuild: update then rebuild, even with --no-rebuild" update_rebuild_subcommand
 check "converge: a dry run says what it would do and changes nothing" converge_dry_run_changes_nothing
@@ -501,6 +523,10 @@ check "update: a failed pacman stops before converge" update_stops_when_pacman_f
 check "install.sh: writes state.conf and installs the toolbox with toolbox_copy" install_writes_state
 check "install.sh: the dry-run plan names the state file" install_plan_mentions_state
 check "toolbox: the copy has the right parts and permissions" toolbox_copy_parts
+
+check "update asks for the sudo password once and stops the keepalive" sudo_asked_once_update
+check "rebuild asks for the sudo password once and stops the keepalive" sudo_asked_once_rebuild
+check "update rebuild asks for the sudo password once and stops the keepalive" sudo_asked_once_update_rebuild
 
 echo
 echo "$passed passed, $failed failed"

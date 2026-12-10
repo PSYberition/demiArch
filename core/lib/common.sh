@@ -60,3 +60,40 @@ on_iso() {
   here=$(stat -c '%d:%i' / 2>/dev/null) || return 0
   [[ $here == "$live" ]]
 }
+
+# ─────────────────────────────────────────────────────────────────────────── one sudo prompt ──
+# sudo_session_start TOOL: ask for the sudo password once, at the start, and keep that
+# sudo timestamp fresh until the command ends, so nothing later in the run asks again (sudo
+# forgets it after 5 minutes, and a pacman upgrade can take longer). It starts a small background
+# loop that runs `sudo -n -v` every 60 seconds. The loop and the command that follows are ended
+# together when this process ends (EXIT, INT, TERM, HUP). It does not exec, so the cleanup runs.
+# Nothing is stored and no sudo rule is added: it is only sudo's own timestamp.
+# Returns without doing anything when already root, on a dry run, or with DEMIARCH_NO_SUDO=1.
+SUDO_KEEPALIVE_PID=''
+sudo_session_stop() {
+  [[ -n $SUDO_KEEPALIVE_PID ]] || return 0
+  # The loop leads its own session (setsid), so this ends its sleep too.
+  kill -- "-$SUDO_KEEPALIVE_PID" 2>/dev/null || kill "$SUDO_KEEPALIVE_PID" 2>/dev/null || true
+  wait "$SUDO_KEEPALIVE_PID" 2>/dev/null || true
+  SUDO_KEEPALIVE_PID=''
+}
+sudo_session_start() {
+  [[ $EUID -ne 0 && -z ${DEMIARCH_DRY_RUN:-} && -z ${DEMIARCH_NO_SUDO:-} ]] || return 0
+  command -v sudo >/dev/null || die "this needs root. Run it as root: demiarch $1"
+  sudo -v || die "sudo did not accept the password"
+  # setsid: the loop leads its own session, so stopping it also stops its sleep, and a Ctrl+C
+  # in the terminal does not reach it before the trap here does.
+  # Without setsid (util-linux always has it on Arch) the loop just runs on its own.
+  local runner=setsid
+  command -v setsid >/dev/null || runner=''
+  $runner bash -c '
+    trap "exit 0" TERM INT HUP
+    while sleep "${1:-60}"; do
+      sudo -n -v >/dev/null 2>&1 || exit 0
+    done' demiarch-sudo-keepalive "${DEMIARCH_SUDO_KEEPALIVE_SECONDS:-60}" </dev/null >/dev/null 2>&1 &
+  SUDO_KEEPALIVE_PID=$!
+  trap 'sudo_session_stop' EXIT
+  trap 'sudo_session_stop; exit 130' INT
+  trap 'sudo_session_stop; exit 143' TERM
+  trap 'sudo_session_stop; exit 129' HUP
+}
