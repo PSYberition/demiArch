@@ -11,7 +11,7 @@
     "tray", "custom/updates", "pulseaudio", "network", "bluetooth", "custom/notifications", "clock", "custom/power"
   ],
   "custom/start": {
-    "format": "Apps",
+    "format": "",
     "tooltip-format": "All your programs (Super+Space)",
     "on-click": "~/.config/hypr/launcher.sh"
   },

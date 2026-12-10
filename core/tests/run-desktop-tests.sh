@@ -921,6 +921,16 @@ start_button_mark() {
   [[ -s $repo/desktops/shared/waybar/mark.svg ]]
 }
 
+# The Apps button shows only the dA mark: no "Apps" text, the tooltip stays, and the mark has
+# the same 14px gap on both sides (23px mark + 2 x 14px = 51px).
+start_button_only_mark() {
+  grep -q '"format": ""' "$repo/desktops/standard/waybar.jsonc" || return 1
+  ! grep -q '"format": "Apps"' "$repo/desktops/standard/waybar.jsonc" || return 1
+  grep -q '"tooltip-format": "All your programs (Super+Space)"' "$repo/desktops/standard/waybar.jsonc" || return 1
+  sed -n '/^#custom-start {/,/^}/p' "$repo/desktops/shared/waybar/style.css" | grep -q 'padding: 0 14px;' || return 1
+  sed -n '/^#custom-start {/,/^}/p' "$repo/desktops/shared/waybar/style.css" | grep -q 'min-width: 51px;'
+}
+
 check "module files have a title and a description" module_files_ok
 check "steam.conf asks for multilib and detected 32-bit graphics" steam_file_ok
 check "steam on the nvidia desktop gets lib32-nvidia-utils" steam_nvidia
@@ -963,6 +973,7 @@ check "the desktops use ly instead of SDDM" ly_replaces_sddm
 check "Brave Origin is the browser, from the vetted AUR package, with no sudo rules" brave_is_the_browser
 check "the update counter is on both bars, always visible, offline-safe" update_counter_ok
 check "the dA mark is on the Apps button and follows the theme" start_button_mark
+check "the Apps button shows only the dA mark, tooltip kept" start_button_only_mark
 check "the browser color helper accepts only a color and fixes loose policy folders" browser_color_helper
 check "screensaver, then lock, then screen off; one lock path" idle_order
 check "kernel messages stay off the login console" quiet_console

@@ -41,11 +41,12 @@ tooltip {
   background: transparent;
 }
 
-/* The Apps button: the dA mark (mark.svg, in the button's text color, written by matugen)
-   on the left, then the word. */
+/* The Apps button: only the dA mark (mark.svg, in the button's text color, written by matugen),
+   with the same 14px gap on both sides. Its tooltip says what it is. */
 #custom-start {
   color: @surface;
-  padding: 0 14px 0 44px;
+  padding: 0 14px;
+  min-width: 51px;
   background-image: url("mark.svg"), linear-gradient(45deg, @primary, @tertiary);
   background-repeat: no-repeat, no-repeat;
   background-position: 14px center, 0 0;
