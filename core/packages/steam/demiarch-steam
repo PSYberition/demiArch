@@ -4,7 +4,8 @@
 # exist only after Steam's first self-update. So the first start is plain Steam (it says so),
 # and from the next start on the hooks, the skin and the colors are put in place here, every
 # time, in case a Steam update replaced them. Millennium and the skin are pinned by demiArch
-# (lib/apps.sh); their own update checks are switched off here at every start.
+# (lib/apps.sh); their own update checks are switched off here at every start. If Millennium
+# has cleared the theme, Material-Theme is put back, unless another installed skin was picked.
 #
 #   demiarch-steam [steam options]   set up Millennium if Steam is ready, then start Steam
 #   demiarch-steam colors            new wallpaper colors: copy them into the skin (matugen)
@@ -14,15 +15,68 @@ skin_source=${DEMIARCH_STEAM_SKIN_SOURCE:-/usr/share/demiarch/steam-skins/Materi
 state=${XDG_STATE_HOME:-$HOME/.local/state}/demiarch
 colors=$state/steam-matugen.css
 config=${XDG_CONFIG_HOME:-$HOME/.config}/millennium/config.json
+# The toolbox copy of the settings. Used only when the account has no config.json yet.
+shipped=${DEMIARCH_MILLENNIUM_CONFIG:-${DEMIARCH_TOOLBOX_DIR:-/usr/local/lib/demiarch}/packages/steam/millennium-config.json}
 root=$HOME/.steam/steam
 [[ -d $root ]] || root=$HOME/.local/share/Steam
-skin=$root/steamui/skins/Material-Theme
+# Millennium 3 loads a theme only from steam/millennium/themes/<name>/skin.json. The old
+# steamui/skins folder is not one of those, so a skin left there never applies and Millennium
+# rewrites themes.activeTheme to "default", leaving the rest of the file (the conditions) as it was.
+skin=$root/millennium/themes/Material-Theme
+themes=$root/millennium/themes
 
 steam_ready() { [[ -f $root/ubuntu12_32/steamclient.so && -d $root/steamui ]]; }
 
 put_colors() {
   [[ -f $colors && -d $skin/css/main/colors ]] || return 0
   cp -f "$colors" "$skin/css/main/colors/matugen.css"
+}
+
+# A skin Millennium will keep: a folder under millennium/themes whose skin.json parses.
+# "default" is Millennium's own theme, not a folder, so it does not count as installed.
+theme_installed() {
+  local name=$1 skin_json
+  [[ -n $name && $name != default && $name != */* && $name != *..* ]] || return 1
+  skin_json="$themes/$name/skin.json"
+  [[ -f "$skin_json" ]] && jq -e . "$skin_json" >/dev/null 2>&1
+}
+
+# Updates come from demiArch, not from Millennium. Material-Theme becomes the active theme
+# when the saved one is "default", missing, or names a skin that is not installed. A theme
+# the account picked is left alone when that skin is installed. A missing config.json gets
+# the shipped settings (the same file the first converge copies), so the theme conditions
+# are there too, including hiding Steam's own window buttons.
+tune_millennium_config() {
+  local active want tmp
+  if [[ ! -e $config && -f $shipped ]]; then
+    mkdir -p "${config%/*}"
+    cp -f "$shipped" "$config"
+  fi
+  command -v jq >/dev/null || return 0
+  if [[ ! -e $config ]]; then
+    theme_installed Material-Theme || return 0
+    mkdir -p "${config%/*}"
+    jq -n \
+      '.general.checkForMillenniumUpdates = false
+       | .general.checkForPluginAndThemeUpdates = false
+       | .themes.activeTheme = "Material-Theme"
+       | .themes.conditions["Material-Theme"]["Hide Window Control Buttons"] = "yes"' \
+      > "$config"
+    return 0
+  fi
+  [[ -f $config ]] || return 0
+  active=$(jq -r '.themes.activeTheme // empty' "$config") || return 0
+  want=$active
+  if ! theme_installed "$active"; then
+    if theme_installed Material-Theme; then want=Material-Theme; fi
+  fi
+  tmp=$(mktemp)
+  if jq --arg theme "$want" \
+      '.general.checkForMillenniumUpdates = false
+       | .general.checkForPluginAndThemeUpdates = false
+       | if $theme != "" then .themes.activeTheme = $theme else . end' \
+      "$config" > "$tmp"; then cat "$tmp" > "$config"; fi
+  rm -f "$tmp"
 }
 
 setup() {
@@ -42,14 +96,7 @@ setup() {
     chmod -R u+w "$skin"
   fi
   put_colors
-  # Updates come from demiArch, not from Millennium.
-  if [[ -f $config ]] && command -v jq >/dev/null; then
-    local tmp
-    tmp=$(mktemp)
-    if jq '.general.checkForMillenniumUpdates = false | .general.checkForPluginAndThemeUpdates = false' \
-        "$config" > "$tmp"; then cat "$tmp" > "$config"; fi
-    rm -f "$tmp"
-  fi
+  tune_millennium_config
   return 0
 }
 

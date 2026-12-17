@@ -107,7 +107,10 @@ if hl.get_config("plugin.hyprbars.bar_height") ~= nil then
   hl.plugin.hyprbars.add_button({ bg_color = m_surface_container_highest or "rgba(35343aff)", fg_color = fg,
     size = 14, icon = "–",
     action = [[hyprctl dispatch 'hl.dsp.window.move({ workspace = "special:minimized", follow = false })']] })
-  -- No bar on games or Picture-in-Picture.
+  -- No bar on games or Picture-in-Picture. Grok Bot draws its own buttons and can be
+  -- dragged by its own top bar, so it gets no bar either. Steam keeps the bar, because
+  -- Steam cannot be dragged without it.
   hl.window_rule({ name = "standard-no-bar-games", match = { tag = "game" }, ["hyprbars:no_bar"] = true })
   hl.window_rule({ name = "standard-no-bar-pip", match = { title = "^Picture-in-Picture$" }, ["hyprbars:no_bar"] = true })
+  hl.window_rule({ name = "standard-no-bar-grok", match = { class = "^(grok-bot)$" }, ["hyprbars:no_bar"] = true })
 end
