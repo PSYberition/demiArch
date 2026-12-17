@@ -139,11 +139,16 @@ set_fullscreen() {
 
 saved_fullscreen() { recall "$fullscreen_states" "$1"; }
 
-# Take a minimized window out of maximized/fullscreen while it is hidden.
+# Record a window's current maximized/fullscreen state and unset it while hidden.
 hide_fullscreen() {
   local m
-  m=$(saved_fullscreen "$1")
-  [[ -n $m ]] && set_fullscreen "$1" "$m" unset
+  m=$(fullscreen_mode "$1")
+  if [[ $m == 1 || $m == 2 ]]; then
+    remember "$fullscreen_states" "$1" "$m"
+    set_fullscreen "$1" "$m" unset
+  else
+    forget "$fullscreen_states" "$1"
+  fi
   return 0
 }
 
@@ -170,6 +175,8 @@ minimize() {
   if [[ $fs == 1 || $fs == 2 ]]; then
     remember "$fullscreen_states" "$address" "$fs"
     revealed || set_fullscreen "$address" "$fs" unset
+  else
+    forget "$fullscreen_states" "$address"
   fi
   active=$(active_address)
   if revealed; then tag "$address" "+$SHOW_TAG"; else tag "$address" "+$MIN_TAG"; fi

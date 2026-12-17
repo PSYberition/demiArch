@@ -334,6 +334,47 @@ setup standard; windows
 if ! grep -q fullscreen "$MOCK/log" && [[ -z $(fsstate) ]]; then ok "minimizing a normal window does not touch fullscreen"
 else bad "minimizing a normal window does not touch fullscreen"; fi
 
+# Changing maximized/fullscreen state while revealed updates the saved state on re-hide.
+setup standard; windows
+"$min" minimize 0xb
+"$min" show-desktop
+setfs 0xb 1
+"$min" show-desktop
+if [[ $(fs 0xb) == 0 && $(tags 0xb) == demiarch-minimized ]] && grep -q $'0xb\t1' <<< "$(fsstate)"; then
+  ok "Super+D re-hide unsets and saves a window maximized while revealed"
+else bad "Super+D re-hide unsets and saves a window maximized while revealed (fs $(fs 0xb), saved $(fsstate))"; fi
+"$min" show-desktop
+setfs 0xb 2
+"$min" show-desktop
+if [[ $(fs 0xb) == 0 && $(tags 0xb) == demiarch-minimized ]] && grep -q $'0xb\t2' <<< "$(fsstate)"; then
+  ok "Super+D re-hide updates saved state when switched from maximized to fullscreen while revealed"
+else bad "Super+D re-hide updates saved state when switched from maximized to fullscreen while revealed (fs $(fs 0xb), saved $(fsstate))"; fi
+"$min" restore 0xb
+if [[ $(fs 0xb) == 2 && -z $(fsstate) ]]; then ok "restoring applies the fullscreen state set while revealed"
+else bad "restoring applies the fullscreen state set while revealed (fs $(fs 0xb), saved $(fsstate))"; fi
+
+# Un-maximizing while revealed drops the saved state so restore does not re-maximize.
+setup standard; windows
+setfs 0xb 1
+"$min" minimize 0xb
+"$min" show-desktop
+setfs 0xb 0
+"$min" show-desktop
+if [[ $(fs 0xb) == 0 && -z $(fsstate) ]]; then
+  "$min" restore 0xb
+  if [[ $(fs 0xb) == 0 ]]; then ok "un-maximizing while revealed drops saved state and restore keeps it un-maximized"
+  else bad "un-maximizing while revealed drops saved state and restore keeps it un-maximized (fs $(fs 0xb))"; fi
+else bad "un-maximizing while revealed drops saved state and restore keeps it un-maximized (saved $(fsstate))"; fi
+
+# Stale saved fullscreen state on a reused address is cleared when minimizing a normal window.
+setup standard; windows
+mkdir -p "$run_dir"
+printf '0xb\t1\n' > "$run_dir/minimized-fullscreen"
+"$min" minimize 0xb
+"$min" restore 0xb
+if [[ $(fs 0xb) == 0 && -z $(fsstate) ]]; then ok "minimizing a normal window clears any stale saved fullscreen state"
+else bad "minimizing a normal window clears any stale saved fullscreen state (fs $(fs 0xb), saved $(fsstate))"; fi
+
 # ── clear-all (switching to Tiling mode) ─────────────────────────────────────────────────
 setup standard; windows
 setfs 0xb 1
