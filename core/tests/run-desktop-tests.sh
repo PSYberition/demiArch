@@ -667,7 +667,9 @@ assert isinstance(bars, list) and len(bars) == 2, "needs two bars"
 top, bottom = bars
 assert top["name"] == "demiarch-top" and bottom["name"] == "demiarch-bottom"
 assert top["position"] == "top" and bottom["position"] == "bottom"
-assert top["modules-left"] == ["custom/settings", *[f"custom/menu-{i}" for i in range(8)], "custom/window-title"]
+assert top["modules-left"] == ["custom/settings", "custom/window-title", *[f"custom/menu-{i}" for i in range(8)]]
+left = top["modules-left"]
+assert left.index("custom/window-title") < left.index("custom/menu-0"), "title precedes menus"
 for i in range(8):
     m = top[f"custom/menu-{i}"]
     assert m["exec"] == f"~/.config/waybar/appmenu-slot.sh {i}" and m["return-type"] == "json"
@@ -1148,7 +1150,7 @@ check "vim is not a module, so install would fall back to pacman" names_dispatch
 check "waybar and swaync replace HyprPanel, and desktop modules use only vetted AUR packages" waybar_replaces_hyprpanel
 
 # Global app menu (#16): D-Bus AppMenu registrar + Hyprland watcher, GTK menu export env,
-# Waybar menu slots with clean fallback to the active window title, and unit tests.
+# Waybar menu slots after the always-shown active window title, and unit tests.
 global_app_menu_ok() {
   [[ $(module_get waybar repo) == *appmenu-gtk-module* ]] || return 1
   grep -q 'hl.env("GTK_MODULES", "appmenu-gtk-module")' "$repo/desktops/shared/hypr/autostart.lua" || return 1

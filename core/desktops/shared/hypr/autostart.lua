@@ -7,8 +7,12 @@ hl.env("GDK_BACKEND", "wayland,x11")
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")
 hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
 hl.env("XDG_MENU_PREFIX", "gnome-")
--- Global app menu (#16): GTK 2/3 apps hand their menu bar to appmenu-gtk-module, which
--- registers it with com.canonical.AppMenu.Registrar (appmenu.py).
+-- Global app menu (#16): appmenu-gtk-module hands a GTK 2/3 app's menu bar to
+-- com.canonical.AppMenu.Registrar (appmenu.py), but only where the desktop supports it: on
+-- X11, or on a Wayland compositor that exposes GNOME's gtk_shell1 or KDE's
+-- org_kde_kwin_appmenu. Hyprland exposes neither, so on Hyprland this only reaches GTK 2/3
+-- apps running under XWayland. Native Wayland GTK 3, GTK 4 and libadwaita apps do not export
+-- a global menu here; the top left pill then shows dA and the active window title.
 hl.env("GTK_MODULES", "appmenu-gtk-module")
 
 local home = os.getenv("HOME") or ""

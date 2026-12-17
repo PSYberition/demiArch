@@ -1,8 +1,8 @@
 // demiArch desktop: two transparent bars whose six module groups are styled as separate
 // floating pills in style.css, the same in Standard and Tiling mode (like the psyberition.dev
 // demo):
-//   top left      the dA settings button, then the focused app's global menu (File, Edit, …)
-//                 when it exports one, or the active window's title when it does not
+//   top left      the dA settings button, the active window's title (always shown), then the
+//                 focused app's global menu (File, Edit, …) when it exports one
 //   top center    clock
 //   top right     power button
 //   bottom left   Apps (the rofi drawer)
@@ -22,6 +22,7 @@
     "margin-bottom": 0,
     "modules-left": [
       "custom/settings",
+      "custom/window-title",
       "custom/menu-0",
       "custom/menu-1",
       "custom/menu-2",
@@ -29,8 +30,7 @@
       "custom/menu-4",
       "custom/menu-5",
       "custom/menu-6",
-      "custom/menu-7",
-      "custom/window-title"
+      "custom/menu-7"
     ],
     "modules-center": [
       "clock"
@@ -110,8 +110,9 @@
       "on-click": "~/.config/waybar/appmenu.py popup 7",
       "escape": true
     },
-    // The active window's title: shown when the focused app exports no menu (or the menu daemon
-    // is not running), and empty, so hidden, while the app's menu is shown instead.
+    // The active window's title, right after dA and before the menu slots: always shown while a
+    // window is focused, whether or not the app exports a menu. When the menu daemon is not
+    // running, appmenu-slot.sh reads the title from hyprctl instead.
     "custom/window-title": {
       "exec": "~/.config/waybar/appmenu-slot.sh title",
       "return-type": "json",

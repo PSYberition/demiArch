@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 here = os.path.dirname(os.path.abspath(__file__))
@@ -160,14 +161,16 @@ class GtkParsing(unittest.TestCase):
 
 
 class WaybarOutput(unittest.TestCase):
-    def test_menu_present_hides_title(self):
+    def test_menu_present_keeps_title(self):
         items = [top("_File", [top("New")]), top("&Edit"), top("", kind="separator"), top("View")]
         slots, title, state = appmenu.build_slot_outputs(items, "doc.txt - Editor", "Editor")
         self.assertEqual(len(slots), 8)
         self.assertEqual([s["text"] for s in slots[:3]], ["File", "Edit", "View"])
         self.assertTrue(all(s["text"] == "" for s in slots[3:]))
         self.assertEqual(slots[0]["tooltip"], "Editor — File")
-        self.assertEqual(title, {"text": "", "class": "empty"})
+        # The title stays right after dA; the menu labels follow it.
+        self.assertEqual(title, {"text": "doc.txt - Editor", "tooltip": "doc.txt - Editor",
+                                 "class": "active"})
         self.assertEqual(len(state), 3)
 
     def test_no_menu_falls_back_to_title(self):
@@ -188,7 +191,17 @@ class WaybarOutput(unittest.TestCase):
         self.assertEqual([s["text"] for s in slots], [f"M{i}" for i in range(7)] + ["»"])
         self.assertTrue(state[-1]["overflow"])
         self.assertEqual([i["label"] for i in state[-1]["items"]], ["M7", "M8", "M9"])
-        self.assertEqual(title["text"], "")
+        self.assertEqual(title["text"], "t")
+
+    def test_menu_present_without_window_title(self):
+        _, title, _ = appmenu.build_slot_outputs([top("File")], "", "app")
+        self.assertEqual(title, {"text": "", "class": "empty"})
+
+    def test_long_title_truncated_with_menu(self):
+        long = "x" * 90
+        _, title, _ = appmenu.build_slot_outputs([top("File")], long, "app")
+        self.assertEqual(title["text"], appmenu.truncate_title(long))
+        self.assertEqual(title["tooltip"], long)
 
     def test_exactly_eight(self):
         slots, _, state = appmenu.build_slot_outputs([top(f"M{i}") for i in range(8)])
@@ -199,13 +212,14 @@ class WaybarOutput(unittest.TestCase):
         tmp = tempfile.mkdtemp()
         try:
             slots, title, state = appmenu.build_slot_outputs([top("File")], "x", "y")
-            appmenu.write_waybar_state(tmp, slots, title, {"slots": state})
-            with open(os.path.join(tmp, "slot-0.json"), encoding="utf-8") as h:
+            appmenu.write_waybar_state(os.path.join(tmp, "demiarch-appmenu"), slots, title,
+                                       {"slots": state})
+            with open(os.path.join(tmp, "demiarch-appmenu", "slot-0.json"), encoding="utf-8") as h:
                 self.assertEqual(json.load(h)["text"], "File")
             env = dict(os.environ, XDG_RUNTIME_DIR=tmp)
             out = subprocess.run([sys.executable, script, "slot", "title"], env=env,
                                  capture_output=True, text=True, check=True).stdout
-            self.assertEqual(json.loads(out)["text"], "")
+            self.assertEqual(json.loads(out)["text"], "x")
         finally:
             shutil.rmtree(tmp)
 
@@ -270,7 +284,7 @@ class SlotScript(unittest.TestCase):
         self.assertEqual(self.run_slot("0")["text"], "File")
         self.assertEqual(self.run_slot("1")["text"], "Edit")
         self.assertEqual(self.run_slot("2")["text"], "")
-        self.assertEqual(self.run_slot("title")["text"], "")
+        self.assertEqual(self.run_slot("title")["text"], "Doc")
         slots, title, state = appmenu.build_slot_outputs([], "Doc", "ed")
         appmenu.write_waybar_state(self.state, slots, title, {"slots": state})
         self.assertEqual(self.run_slot("0")["text"], "")
@@ -278,6 +292,189 @@ class SlotScript(unittest.TestCase):
 
     def test_unknown_slot(self):
         self.assertEqual(self.run_slot("9"), {"text": "", "class": "empty"})
+
+
+class BarOrder(unittest.TestCase):
+    def test_title_comes_before_menu_slots(self):
+        import re
+        path = os.path.join(waybar, "config.jsonc")
+        with open(path, encoding="utf-8") as h:
+            text = re.sub(r"(?m)^\s*//.*$", "", h.read())
+        left = json.loads(text)[0]["modules-left"]
+        self.assertEqual(left[0], "custom/settings")
+        self.assertEqual(left[1], "custom/window-title")
+        self.assertLess(left.index("custom/window-title"), left.index("custom/menu-0"))
+        self.assertEqual(left[2:], [f"custom/menu-{i}" for i in range(8)])
+
+
+class PopupPlacement(unittest.TestCase):
+    def test_title_shifts_popup_right(self):
+        slots = [{"overflow": False, "item": top("File")}]
+        without = appmenu.popup_left_margin(0, "", slots)
+        with_title = appmenu.popup_left_margin(0, "Document", slots)
+        self.assertGreater(with_title, without)
+        self.assertEqual(with_title - without, round(6 + 20 + len("Document") * 8.4))
+
+    def test_later_slots_are_further_right(self):
+        slots = [{"overflow": False, "item": top("_File")},
+                 {"overflow": False, "item": top("Edit")}]
+        a = appmenu.popup_left_margin(0, "Doc", slots)
+        b = appmenu.popup_left_margin(1, "Doc", slots)
+        c = appmenu.popup_left_margin(2, "Doc", slots)
+        self.assertLess(a, b)
+        self.assertLess(b, c)
+        self.assertEqual(b - a, round(6 + 16 + 4 * 8.4))
+
+
+class PopupLock(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.procs = []
+
+    def tearDown(self):
+        for p in self.procs:
+            if p.poll() is None:
+                p.kill()
+            p.wait()
+        shutil.rmtree(self.tmp)
+
+    def fake_popup(self, slot):
+        # A live process whose command line looks like `appmenu.py popup N`.
+        # (A copy of this interpreter named appmenu.py, run with "popup" as an argument.)
+        link = os.path.join(self.tmp, "appmenu.py")
+        if not os.path.exists(link):
+            shutil.copy(sys.executable, link)
+        p = subprocess.Popen([link, "-c", "import time; time.sleep(60)", "popup", str(slot)])
+        self.procs.append(p)
+        time.sleep(0.1)
+        with open(os.path.join(self.tmp, "popup.pid"), "w", encoding="utf-8") as h:
+            h.write(f"{p.pid} {slot}\n")
+        return p
+
+    def test_action(self):
+        self.assertEqual(appmenu.popup_action(None, 2), "open")
+        self.assertEqual(appmenu.popup_action(2, 2), "toggle")
+        self.assertEqual(appmenu.popup_action(1, 2), "replace")
+
+    def test_nothing_open_records_this_process(self):
+        self.assertEqual(appmenu.claim_popup(self.tmp, 0), "open")
+        self.assertEqual(appmenu.read_popup_record(os.path.join(self.tmp, "popup.pid")),
+                         (os.getpid(), 0))
+        appmenu.release_popup(self.tmp)
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "popup.pid")))
+
+    def test_stale_record_is_ignored(self):
+        dead = subprocess.Popen(["true"])
+        dead.wait()
+        with open(os.path.join(self.tmp, "popup.pid"), "w", encoding="utf-8") as h:
+            h.write(f"{dead.pid} 0\n")
+        self.assertEqual(appmenu.claim_popup(self.tmp, 0), "open")
+
+    def test_same_slot_toggles_closed(self):
+        p = self.fake_popup(3)
+        self.assertTrue(appmenu._popup_is_alive(p.pid))
+        self.assertEqual(appmenu.claim_popup(self.tmp, 3), "toggle")
+        p.wait(timeout=3)
+        self.assertIsNone(appmenu.read_popup_record(os.path.join(self.tmp, "popup.pid")))
+
+    def test_other_slot_replaces(self):
+        p = self.fake_popup(1)
+        self.assertEqual(appmenu.claim_popup(self.tmp, 4), "replace")
+        p.wait(timeout=3)
+        self.assertEqual(appmenu.read_popup_record(os.path.join(self.tmp, "popup.pid")),
+                         (os.getpid(), 4))
+
+    def test_unrelated_pid_is_not_a_popup(self):
+        p = subprocess.Popen(["sleep", "30"])
+        self.procs.append(p)
+        self.assertFalse(appmenu._popup_is_alive(p.pid))
+
+
+class Reconnect(unittest.TestCase):
+    def test_backoff_doubles_and_caps(self):
+        d = appmenu.RECONNECT_MIN_MS
+        seen = [d]
+        for _ in range(6):
+            d = appmenu.next_backoff_ms(d)
+            seen.append(d)
+        self.assertEqual(seen[:3], [500, 1000, 2000])
+        self.assertEqual(seen[-1], appmenu.RECONNECT_MAX_MS)
+        self.assertEqual(appmenu.next_backoff_ms(10), appmenu.RECONNECT_MIN_MS)
+
+    def test_socket_path(self):
+        self.assertEqual(appmenu.hyprland_socket_path("/run/user/1000", "abc"),
+                         "/run/user/1000/hypr/abc/.socket2.sock")
+
+    def test_daemon_reconnects_after_socket_drop(self):
+        try:
+            import gi  # noqa: F401
+            from gi.repository import GLib
+        except (ImportError, ValueError):
+            self.skipTest("PyGObject not available")
+        import socket as socketlib
+        tmp = tempfile.mkdtemp()
+        old = dict(os.environ)
+        servers = []
+        try:
+            os.environ["XDG_RUNTIME_DIR"] = tmp
+            os.environ["HYPRLAND_INSTANCE_SIGNATURE"] = "sig"
+            sock_dir = os.path.join(tmp, "hypr", "sig")
+            os.makedirs(sock_dir)
+            path = os.path.join(sock_dir, ".socket2.sock")
+
+            def listen():
+                srv = socketlib.socket(socketlib.AF_UNIX, socketlib.SOCK_STREAM)
+                srv.bind(path)
+                srv.listen(2)
+                servers.append(srv)
+                return srv
+
+            srv = listen()
+            daemon = appmenu.AppMenuDaemon.__new__(appmenu.AppMenuDaemon)
+            daemon.GLib = GLib
+            daemon._sock = None
+            daemon._sock_watch = None
+            daemon._sock_buf = b""
+            daemon._reconnect_pending = False
+            daemon._reconnect_delay_ms = appmenu.RECONNECT_MIN_MS
+            refreshes = []
+            daemon._schedule_refresh = lambda: refreshes.append(1)
+            loop = GLib.MainLoop()
+            daemon._connect_hyprland_socket()
+            self.assertIsNotNone(daemon._sock)
+            conn, _ = srv.accept()
+            # Hyprland goes away: close the server and the client end.
+            conn.close()
+            srv.close()
+            os.unlink(path)
+
+            state = {"reconnected": False}
+
+            def relisten():
+                listen()
+                return False
+
+            def check():
+                if daemon._sock is not None and refreshes:
+                    state["reconnected"] = True
+                    loop.quit()
+                return True
+
+            def give_up():
+                loop.quit()
+                return False
+
+            GLib.timeout_add(700, relisten)
+            GLib.timeout_add(100, check)
+            GLib.timeout_add(8000, give_up)
+            loop.run()
+            self.assertTrue(state["reconnected"])
+        finally:
+            os.environ.clear()
+            os.environ.update(old)
+            for s in servers:
+                s.close()
+            shutil.rmtree(tmp)
 
 
 if __name__ == "__main__":

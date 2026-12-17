@@ -4,9 +4,10 @@
 Owns com.canonical.AppMenu.Registrar on the session D-Bus, tracks Hyprland's active window,
 resolves menus exported over com.canonical.dbusmenu or org.gtk.Menus / org.gtk.Actions, and
 writes pre-rendered Waybar JSON files into $XDG_RUNTIME_DIR/demiarch-appmenu/ before signalling
-Waybar (SIGRTMIN+10). When the focused app exports no menu, every menu slot is empty (hidden by
-Waybar) and title.json carries the active window title so the top-left pill falls back cleanly
-to the dA settings button + active window title.
+Waybar (SIGRTMIN+10). title.json always carries the active window title, whether or not the app
+exports a menu, so the top-left pill always reads dA + active window title, followed by the
+app's menu labels (File, Edit, …) when it exports one. When it exports none, every menu slot is
+empty (hidden by Waybar).
 
   appmenu.py daemon             run the registrar + Hyprland watcher (one copy per session)
   appmenu.py popup <slot>       open a GTK3 layer-shell popup menu for top-level slot 0..7
@@ -27,6 +28,19 @@ MAX_SLOTS = 8
 MAX_TITLE_LEN = 60
 WAYBAR_SIGNAL = 10
 BAR_TOP_OFFSET = 54  # 8px top margin + 44px bar height + 2px gap
+RECONNECT_MIN_MS = 500
+RECONNECT_MAX_MS = 5000
+
+# Estimated geometry of the top-left pill, used to place the popup under the clicked menu.
+# Maple Mono NF at 14px is monospace, about 8.4px per character. These are estimates: Waybar
+# does not expose per-module coordinates to on-click handlers.
+BAR_MARGIN_LEFT = 12
+PILL_BORDER = 2
+MODULE_SPACING = 6
+CHAR_PX = 8.4
+SETTINGS_WIDTH = 20 + 2 * 9.0   # dA: 10px padding each side, bold, ~9px per character
+TITLE_PADDING = 20             # #custom-window-title padding 0 10px
+MENU_PADDING = 16              # #custom-menu-N padding 0 8px
 
 REGISTRAR_BUS_NAME = "com.canonical.AppMenu.Registrar"
 REGISTRAR_OBJ_PATH = "/com/canonical/AppMenu/Registrar"
@@ -112,6 +126,48 @@ def truncate_title(title, max_len=MAX_TITLE_LEN):
     if len(text) <= max_len:
         return text
     return text[: max(1, max_len - 1)].rstrip() + "…"
+
+
+def hyprland_socket_path(runtime, signature):
+    return os.path.join(runtime, "hypr", signature, ".socket2.sock")
+
+
+def next_backoff_ms(delay_ms, minimum=RECONNECT_MIN_MS, maximum=RECONNECT_MAX_MS):
+    """Double a reconnect delay, clamped between minimum and maximum."""
+    return max(minimum, min(maximum, int(delay_ms) * 2))
+
+
+def popup_action(existing_slot, slot_index):
+    """What a popup click does when a popup for existing_slot is open (None: nothing open).
+
+    Returns "toggle" (same slot clicked again: close it and open nothing), "replace"
+    (another slot: close the open one and open this slot) or "open".
+    """
+    if existing_slot is None:
+        return "open"
+    return "toggle" if int(existing_slot) == int(slot_index) else "replace"
+
+
+def popup_left_margin(slot_index, title_text="", state_slots=None):
+    """Estimate the popup's left margin so it opens under menu slot slot_index.
+
+    Layout: bar margin, pill border, dA, then the window title (when shown), then the menu
+    slots, with MODULE_SPACING between modules.
+    """
+    x = BAR_MARGIN_LEFT + PILL_BORDER + SETTINGS_WIDTH
+    title = truncate_title(title_text or "")
+    if title:
+        x += MODULE_SPACING + TITLE_PADDING + len(title) * CHAR_PX
+    slots = state_slots or []
+    for i in range(max(0, min(int(slot_index), len(slots)))):
+        entry = slots[i] or {}
+        if entry.get("overflow"):
+            label = "»"
+        else:
+            label = clean_label((entry.get("item") or {}).get("label", ""))
+        x += MODULE_SPACING + MENU_PADDING + max(1, len(label)) * CHAR_PX
+    x += MODULE_SPACING
+    return int(round(x))
 
 
 class RegistrarStore:
@@ -335,9 +391,10 @@ def build_slot_outputs(top_items, window_title="", app_name="", max_slots=MAX_SL
     """Build Waybar JSON payloads for slot-0..slot-(max_slots-1), title, and popup state slots.
 
     When top_items is non-empty, slots hold the top-level menu labels (with slot max_slots-1
-    becoming an overflow '»' menu if more than max_slots exist) and title is empty so Waybar
-    hides the title module. When top_items is empty, every slot is empty and title holds the
-    active window title so the top-left pill falls back cleanly to dA + active window title.
+    becoming an overflow '»' menu if more than max_slots exist). When top_items is empty, every
+    slot is empty. Either way title holds the active window title (empty only when there is no
+    active window title), so the top-left pill always shows dA + active window title, with the
+    menu labels after the title.
     """
     usable = [
         item for item in (top_items or [])
@@ -347,16 +404,17 @@ def build_slot_outputs(top_items, window_title="", app_name="", max_slots=MAX_SL
     slots = [dict(empty_slot) for _ in range(max_slots)]
     state_slots = []
 
+    full_title = " ".join((window_title or "").split())
+    if full_title:
+        title_payload = {
+            "text": truncate_title(full_title),
+            "tooltip": full_title,
+            "class": "active",
+        }
+    else:
+        title_payload = dict(empty_slot)
+
     if not usable:
-        full_title = " ".join((window_title or "").split())
-        if full_title:
-            title_payload = {
-                "text": truncate_title(full_title),
-                "tooltip": full_title,
-                "class": "active",
-            }
-        else:
-            title_payload = dict(empty_slot)
         return slots, title_payload, state_slots
 
     prefix = clean_label(app_name) or truncate_title(window_title, 32) or "Application"
@@ -386,7 +444,7 @@ def build_slot_outputs(top_items, window_title="", app_name="", max_slots=MAX_SL
         }
         state_slots.append({"overflow": True, "items": overflow_items})
 
-    return slots, dict(empty_slot), state_slots
+    return slots, title_payload, state_slots
 
 
 def atomic_write_json(path, payload):
@@ -603,6 +661,11 @@ class AppMenuDaemon:
         self._refresh_pending = False
         self._reg_id = None
         self._name_owner_id = None
+        self._sock = None
+        self._sock_watch = None
+        self._sock_buf = b""
+        self._reconnect_pending = False
+        self._reconnect_delay_ms = RECONNECT_MIN_MS
 
     def start(self):
         os.makedirs(self.dir, exist_ok=True)
@@ -737,34 +800,76 @@ class AppMenuDaemon:
             )
 
     def _connect_hyprland_socket(self):
+        """Connect to Hyprland's event socket; on failure, retry later with a short backoff."""
         sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
         runtime = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
         if not sig:
             return
-        sock_path = os.path.join(runtime, "hypr", sig, ".socket2.sock")
+        sock_path = hyprland_socket_path(runtime, sig)
         try:
-            self._sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-            self._sock.connect(sock_path)
-            self._sock.setblocking(False)
-            self._sock_buf = b""
-            self.GLib.io_add_watch(
-                self._sock.fileno(),
-                self.GLib.IOCondition.IN | self.GLib.IOCondition.HUP | self.GLib.IOCondition.ERR,
-                self._on_hyprland_event,
-            )
+            sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            sock.connect(sock_path)
+            sock.setblocking(False)
         except OSError:
+            try:
+                sock.close()
+            except (OSError, UnboundLocalError):
+                pass
             self._sock = None
+            self._schedule_hyprland_reconnect()
+            return
+        self._sock = sock
+        self._sock_buf = b""
+        self._reconnect_delay_ms = RECONNECT_MIN_MS
+        self._sock_watch = self.GLib.io_add_watch(
+            sock.fileno(),
+            self.GLib.IOCondition.IN | self.GLib.IOCondition.HUP | self.GLib.IOCondition.ERR,
+            self._on_hyprland_event,
+        )
+
+    def _drop_hyprland_socket(self):
+        if self._sock_watch:
+            try:
+                self.GLib.source_remove(self._sock_watch)
+            except Exception:
+                pass
+            self._sock_watch = None
+        if self._sock is not None:
+            try:
+                self._sock.close()
+            except OSError:
+                pass
+            self._sock = None
+
+    def _schedule_hyprland_reconnect(self):
+        if self._reconnect_pending:
+            return
+        self._reconnect_pending = True
+        self.GLib.timeout_add(self._reconnect_delay_ms, self._retry_hyprland_socket)
+        self._reconnect_delay_ms = next_backoff_ms(self._reconnect_delay_ms)
+
+    def _retry_hyprland_socket(self):
+        self._reconnect_pending = False
+        if self._sock is None:
+            self._connect_hyprland_socket()
+            if self._sock is not None:
+                # Catch up on whatever changed while the socket was gone.
+                self._schedule_refresh()
+        return False
 
     def _on_hyprland_event(self, _fd, cond):
         if cond & (self.GLib.IOCondition.HUP | self.GLib.IOCondition.ERR):
+            self._hyprland_socket_lost()
             return False
         try:
             chunk = self._sock.recv(4096)
         except BlockingIOError:
             return True
         except OSError:
+            self._hyprland_socket_lost()
             return False
         if not chunk:
+            self._hyprland_socket_lost()
             return False
         self._sock_buf += chunk
         trigger = False
@@ -777,6 +882,12 @@ class AppMenuDaemon:
         if trigger:
             self._schedule_refresh()
         return True
+
+    def _hyprland_socket_lost(self):
+        # The watch is removed because the handler returns False; don't remove it twice.
+        self._sock_watch = None
+        self._drop_hyprland_socket()
+        self._schedule_hyprland_reconnect()
 
     def _schedule_refresh(self):
         if not self._refresh_pending:
@@ -958,6 +1069,86 @@ def _activate_item(bus, meta, node):
             pass
 
 
+# ── Single-instance popup lock ───────────────────────────────────────────────────────────
+def _popup_is_alive(pid):
+    """True if pid is a live `appmenu.py popup` process (guards against reused PIDs)."""
+    try:
+        pid = int(pid)
+        if pid <= 0 or pid == os.getpid():
+            return False
+        os.kill(pid, 0)
+    except (TypeError, ValueError, ProcessLookupError):
+        return False
+    except PermissionError:
+        return False
+    try:
+        with open(f"/proc/{pid}/cmdline", "rb") as handle:
+            args = handle.read().split(b"\0")
+    except OSError:
+        return False
+    return any(a.endswith(b"appmenu.py") for a in args) and b"popup" in args
+
+
+def read_popup_record(path):
+    """Return (pid, slot) of the recorded popup, or None."""
+    try:
+        with open(path, encoding="utf-8") as handle:
+            parts = handle.read().split()
+        return int(parts[0]), int(parts[1])
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def _terminate_popup(pid, timeout=1.0):
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except OSError:
+        return
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline and _popup_is_alive(pid):
+        time.sleep(0.02)
+
+
+def claim_popup(directory, slot_index):
+    """Register this process as the one popup. Returns "open", "replace" or "toggle".
+
+    Serialized with an flock on popup.lock so two quick clicks can't both decide to open.
+    A live popup for the same slot is closed and this click opens nothing (toggle); a live
+    popup for another slot is closed and replaced.
+    """
+    os.makedirs(directory, exist_ok=True)
+    pid_path = os.path.join(directory, "popup.pid")
+    with open(os.path.join(directory, "popup.lock"), "w", encoding="utf-8") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        record = read_popup_record(pid_path)
+        existing = record[0] if record and _popup_is_alive(record[0]) else None
+        action = popup_action(record[1] if existing else None, slot_index)
+        if existing:
+            _terminate_popup(existing)
+        try:
+            if action == "toggle":
+                os.unlink(pid_path)
+            else:
+                with open(pid_path, "w", encoding="utf-8") as handle:
+                    handle.write(f"{os.getpid()} {int(slot_index)}\n")
+        except OSError:
+            pass
+        return action
+
+
+def release_popup(directory):
+    """Remove popup.pid if it still names this process."""
+    pid_path = os.path.join(directory, "popup.pid")
+    try:
+        with open(os.path.join(directory, "popup.lock"), "w", encoding="utf-8") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            record = read_popup_record(pid_path)
+            if record and record[0] == os.getpid():
+                os.unlink(pid_path)
+    except OSError:
+        pass
+
+
 def run_popup(slot_index):
     state_path = os.path.join(state_dir(), "state.json")
     try:
@@ -1010,6 +1201,19 @@ def run_popup(slot_index):
         if not slot_entry.get("overflow") and slot_entry.get("item"):
             _activate_item(bus, meta, slot_entry["item"])
         return 0
+
+    # One popup at a time: clicking the open slot again closes it; another slot replaces it.
+    directory = state_dir()
+    if claim_popup(directory, slot_index) == "toggle":
+        return 0
+    try:
+        return _show_popup(slot_index, items, meta, bus)
+    finally:
+        release_popup(directory)
+
+
+def _show_popup(slot_index, items, meta, bus):
+    from gi.repository import Gdk, Gtk, GtkLayerShell
 
     palette = read_waybar_colors()
     css = f"""
@@ -1084,7 +1288,11 @@ def run_popup(slot_index):
     GtkLayerShell.set_anchor(win, GtkLayerShell.Edge.TOP, True)
     GtkLayerShell.set_anchor(win, GtkLayerShell.Edge.LEFT, True)
     GtkLayerShell.set_margin(win, GtkLayerShell.Edge.TOP, BAR_TOP_OFFSET)
-    GtkLayerShell.set_margin(win, GtkLayerShell.Edge.LEFT, 16 + slot_index * 56)
+    GtkLayerShell.set_margin(
+        win,
+        GtkLayerShell.Edge.LEFT,
+        popup_left_margin(slot_index, meta.get("title", ""), meta.get("slots") or []),
+    )
     win.set_default_size(1, 1)
 
     gtk_menu = build_gtk_menu(items)
@@ -1092,6 +1300,9 @@ def run_popup(slot_index):
     win.connect("destroy", lambda *_a: Gtk.main_quit())
     win.show_all()
     gtk_menu.popup_at_widget(win, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, None)
+    # Another click (same slot: close; other slot: replace) ends this popup via SIGTERM.
+    from gi.repository import GLib
+    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, lambda *_a: Gtk.main_quit() or False)
     Gtk.main()
     return 0
 

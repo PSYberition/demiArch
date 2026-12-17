@@ -166,7 +166,7 @@ window#waybar.demiarch-bottom .modules-right {
   padding: 0 6px;
 }
 
-/* Global app menu labels in the top left pill (#16), next to the dA button. */
+/* Global app menu labels in the top left pill (#16), after the dA button and window title. */
 #custom-menu-0,
 #custom-menu-1,
 #custom-menu-2,
@@ -193,7 +193,7 @@ window#waybar.demiarch-bottom .modules-right {
   background: alpha(@tertiary, 0.18);
 }
 
-/* The active window title, shown in the top left pill when the focused app exports no menu. */
+/* The active window title, always shown in the top left pill between dA and the menu slots. */
 #custom-window-title {
   padding: 0 10px;
   margin: 4px 0;
