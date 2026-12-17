@@ -21,14 +21,15 @@ pkill -u "$uid" -x rofi 2>/dev/null
 exec 9>&-
 
 # The launcher's rofi theme, narrower, five rows and the prompt in place of the search hint.
-# rofi 2 rejects an auto height (that is the parser error on the power menu). A height of
-# 0px sizes the window to the rows; the launcher theme's 420px would otherwise stay.
-# fixed-height false keeps the list at the entries.
-# The theme makes the window the whole screen (see theme.rasi), so its padding is set for the
-# power menu's own box: 280px wide and 274px tall with these five rows, Maple Mono NF 11.
+# rofi 2 rejects an auto height (that is the parser error on the power menu).
+# The theme makes the window the whole screen (see theme.rasi). To center the power menu's
+# own box in it without a hardcoded height, the window has no padding and holds spacer boxes
+# above, below and beside mainbox that share the free space (expand: true). mainbox keeps the
+# 280px width and sizes its height to its rows: the listview has fixed-height true, so it asks
+# for exactly "lines" rows whatever font, size or DPI is used. lines is the number of entries.
 choice=$(printf '%s\n' "Lock" "Log out" "Restart" "Shut down" "Sleep" \
   | rofi -dmenu -p Power -no-custom -i \
-      -theme-str 'window { width: 280px; height: 0px; padding: calc((100% - 274px) / 2) calc((100% - 280px) / 2); } listview { lines: 5; fixed-height: false; } inputbar { children: [ prompt, entry ]; spacing: 8px; } prompt { text-color: @primary; } entry { placeholder: ""; }') || exit 0
+      -theme-str 'window { padding: 0px; children: [ vspace-top, hbox-middle, vspace-bottom ]; } vspace-top, vspace-bottom { expand: true; background-color: transparent; } hbox-middle { expand: false; orientation: horizontal; children: [ hspace-left, mainbox, hspace-right ]; background-color: transparent; } hspace-left, hspace-right { expand: true; background-color: transparent; } mainbox { expand: false; width: 280px; } listview { lines: 5; fixed-height: true; } inputbar { children: [ prompt, entry ]; spacing: 8px; } prompt { text-color: @primary; } entry { placeholder: ""; }') || exit 0
 
 case $choice in
   "Lock")      loginctl lock-session ;;
