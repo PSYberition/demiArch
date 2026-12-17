@@ -332,7 +332,8 @@ spicetify_pinned() {
 
 # Steam: Millennium and the skin are pinned with checksums, and demiarch-steam leaves the first
 # start alone (Steam has not updated itself yet), then hooks Millennium in, copies the pinned
-# skin and the colors, and switches Millennium's updaters off.
+# skin into steam/millennium/themes (where Millennium 3 loads it), copies the colors, and
+# switches Millennium's updaters off.
 steam_millennium_pinned() {
   [[ $DEMIARCH_MILLENNIUM_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && $DEMIARCH_MILLENNIUM_SHA256 =~ ^[0-9a-f]{64}$ \
     && $DEMIARCH_STEAM_SKIN_COMMIT =~ ^[0-9a-f]{40}$ && $DEMIARCH_STEAM_SKIN_SHA256 =~ ^[0-9a-f]{64}$ ]] || return 1
@@ -346,6 +347,7 @@ steam_hooked_from_second_start() {
   mkdir -p "$home/.local/share/Steam" "$mil" "$skin/css/main/colors" "$home/.config/millennium" "$home/.local/state/demiarch"
   touch "$mil/libmillennium_x86.so" "$mil/libmillennium_bootstrap_x86.so"
   echo v1 > "$skin/.demiarch-version"
+  echo '{}' > "$skin/skin.json"
   echo '{"general": {"checkForMillenniumUpdates": true}}' > "$home/.config/millennium/config.json"
   echo ':root { --x: 1; }' > "$home/.local/state/demiarch/steam-matugen.css"
   printf '#!/bin/sh\necho started >> %q/steam-runs\n' "$work" > "$work/fake-steam"; chmod +x "$work/fake-steam"
@@ -357,10 +359,76 @@ steam_hooked_from_second_start() {
   touch "$home/.local/share/Steam/ubuntu12_32/steamclient.so"
   run || return 1
   [[ $(readlink "$home/.local/share/Steam/ubuntu12_32/libXtst.so.6") == "$mil/libmillennium_bootstrap_x86.so" ]] || return 1
-  [[ $(< "$home/.local/share/Steam/steamui/skins/Material-Theme/.demiarch-version") == v1 ]] || return 1
-  grep -q -- '--x: 1' "$home/.local/share/Steam/steamui/skins/Material-Theme/css/main/colors/matugen.css" || return 1
+  [[ $(< "$home/.local/share/Steam/millennium/themes/Material-Theme/.demiarch-version") == v1 ]] || return 1
+  grep -q -- '--x: 1' "$home/.local/share/Steam/millennium/themes/Material-Theme/css/main/colors/matugen.css" || return 1
   [[ $(jq -r '.general.checkForMillenniumUpdates' "$home/.config/millennium/config.json") == false ]] || return 1
+  # No activeTheme in the file: that is missing, so Material-Theme is put in.
+  [[ $(jq -r '.themes.activeTheme' "$home/.config/millennium/config.json") == Material-Theme ]] || return 1
   (( $(wc -l < "$work/steam-runs") == 2 ))
+}
+
+# Millennium rewrites activeTheme to "default" when the named skin is not in
+# steam/millennium/themes, and leaves the conditions. The next start puts Material-Theme
+# back. A skin the account picked stays when that skin is installed.
+steam_theme_put_back() {
+  local home=$work/theme-home mil=$work/theme-mil skin=$work/theme-skin cfg themes
+  themes=$home/.local/share/Steam/millennium/themes
+  cfg=$home/.config/millennium/config.json
+  mkdir -p "$home/.local/share/Steam/ubuntu12_32" "$home/.local/share/Steam/steamui" \
+    "$mil" "$skin/css/main/colors" "$home/.config/millennium" "$themes/Picked-Theme" "$themes/Empty-Theme"
+  touch "$mil/libmillennium_x86.so" "$mil/libmillennium_bootstrap_x86.so"
+  touch "$home/.local/share/Steam/ubuntu12_32/steamclient.so"
+  echo v1 > "$skin/.demiarch-version"
+  echo '{}' > "$skin/skin.json"
+  echo '{}' > "$themes/Picked-Theme/skin.json"
+  printf '#!/bin/sh\nexit 0\n' > "$work/fake-steam-theme"; chmod +x "$work/fake-steam-theme"
+  run() { HOME=$home XDG_CONFIG_HOME= XDG_STATE_HOME= DEMIARCH_MILLENNIUM_DIR=$mil \
+    DEMIARCH_STEAM_SKIN_SOURCE=$skin DEMIARCH_STEAM_BIN=$work/fake-steam-theme \
+    DEMIARCH_MILLENNIUM_CONFIG=$repo/packages/steam/millennium-config.json \
+    DEMIARCH_TOOLBOX_DIR=$work/no-toolbox PATH=/usr/bin:/bin "$repo/packages/steam/demiarch-steam"; }
+
+  # "default", with the conditions still there: Material-Theme, and the conditions stay.
+  jq -n '.themes.activeTheme = "default"
+    | .themes.conditions["Material-Theme"]["Hide Window Control Buttons"] = "yes"
+    | .themes.conditions["Material-Theme"]["Color"] = "Matugen"
+    | .general.checkForMillenniumUpdates = true' > "$cfg"
+  run || return 1
+  [[ $(jq -r '.themes.activeTheme' "$cfg") == Material-Theme ]] || return 1
+  [[ $(jq -r '.themes.conditions["Material-Theme"]["Hide Window Control Buttons"]' "$cfg") == yes ]] || return 1
+  [[ $(jq -r '.themes.conditions["Material-Theme"].Color' "$cfg") == Matugen ]] || return 1
+  [[ $(jq -r '.general.checkForMillenniumUpdates' "$cfg") == false \
+    && $(jq -r '.general.checkForPluginAndThemeUpdates' "$cfg") == false ]] || return 1
+  [[ -f $themes/Material-Theme/skin.json ]] || return 1
+
+  # A skin the account picked, and that is installed, stays.
+  jq '.themes.activeTheme = "Picked-Theme"' "$cfg" > "$work/theme-tmp" && cat "$work/theme-tmp" > "$cfg"
+  run || return 1
+  [[ $(jq -r '.themes.activeTheme' "$cfg") == Picked-Theme ]] || return 1
+  [[ $(jq -r '.themes.conditions["Material-Theme"]["Hide Window Control Buttons"]' "$cfg") == yes ]] || return 1
+
+  # A name with no folder, and a folder with no skin.json, are not installed.
+  jq '.themes.activeTheme = "Gone-Theme"' "$cfg" > "$work/theme-tmp" && cat "$work/theme-tmp" > "$cfg"
+  run || return 1
+  [[ $(jq -r '.themes.activeTheme' "$cfg") == Material-Theme ]] || return 1
+  jq '.themes.activeTheme = "Empty-Theme"' "$cfg" > "$work/theme-tmp" && cat "$work/theme-tmp" > "$cfg"
+  run || return 1
+  [[ $(jq -r '.themes.activeTheme' "$cfg") == Material-Theme ]] || return 1
+
+  # No config.json: the shipped settings, which already name Material-Theme.
+  rm -f "$cfg"
+  run || return 1
+  [[ $(jq -r '.themes.activeTheme' "$cfg") == Material-Theme ]] || return 1
+  [[ $(jq -r '.themes.conditions["Material-Theme"]["Hide Window Control Buttons"]' "$cfg") == yes ]] || return 1
+
+  # No config and no shipped file either: a small config that still hides Steam's buttons.
+  rm -f "$cfg"
+  HOME=$home XDG_CONFIG_HOME= XDG_STATE_HOME= DEMIARCH_MILLENNIUM_DIR=$mil \
+    DEMIARCH_STEAM_SKIN_SOURCE=$skin DEMIARCH_STEAM_BIN=$work/fake-steam-theme \
+    DEMIARCH_MILLENNIUM_CONFIG=$work/no-such-config DEMIARCH_TOOLBOX_DIR=$work/no-toolbox \
+    PATH=/usr/bin:/bin "$repo/packages/steam/demiarch-steam" || return 1
+  [[ $(jq -r '.themes.activeTheme' "$cfg") == Material-Theme ]] || return 1
+  [[ $(jq -r '.themes.conditions["Material-Theme"]["Hide Window Control Buttons"]' "$cfg") == yes ]] || return 1
+  [[ $(jq -r '.general.checkForMillenniumUpdates' "$cfg") == false ]] || return 1
 }
 
 # Real graphics never get the virtual machine's software renderer, even when the virtualization
@@ -910,6 +978,9 @@ grok_bot_wired() {
   ! grep -q "command -v grok-bot" "$repo/desktops/shared/hypr/autostart.lua" \
     && grep -q 'class = "^(grok-bot)$"' "$repo/desktops/shared/hypr/rules.lua" \
     && grep -q 'workspace = "3 silent"' "$repo/desktops/shared/hypr/rules.lua" \
+    && grep -q 'name = "standard-no-bar-grok", match = { class = "^(grok-bot)$" }, \["hyprbars:no_bar"\] = true' \
+      "$repo/desktops/standard/mode.lua" \
+    && ! grep -q 'class = "\^steam\$"' "$repo/desktops/standard/mode.lua" \
     && grep -q 'Super + G' "$repo/desktops/standard/cheatsheet.txt" \
     && grep -q 'Super + G' "$repo/desktops/tiling/cheatsheet.txt"
 }
@@ -1103,6 +1174,7 @@ check "demiarch-btop restarts btop for new colors and ends when btop quits" btop
 check "Spicetify is pinned with its update check off" spicetify_pinned
 check "Millennium and Material-Theme are pinned, with Millennium's updaters off" steam_millennium_pinned
 check "demiarch-steam hooks Millennium in from Steam's second start" steam_hooked_from_second_start
+check "demiarch-steam puts Material-Theme back, and keeps a skin the account picked" steam_theme_put_back
 check "real graphics never get the virtual machine's software renderer" no_software_render_next_to_real_gpu
 check "an old hardware layer loses the VM lines on a real NVIDIA desktop" old_vm_block_dropped
 check "NVIDIA keeps video memory over suspend, with the sleep services on" nvidia_sleep_set_up

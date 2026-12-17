@@ -258,7 +258,8 @@ DEMIARCH_STEAM_SKIN_SHA256=fe6fbfa56a4a2fbd7368f4ea8af84073d5c9359884a08c8138eb5
 # desktop_steam_setup: Millennium in /usr/lib/millennium (where its bootstraps expect it) and
 # the skin in /usr/share/demiarch, both root's; demiarch-steam, which the launcher opens and
 # which hooks them into Steam from its second start; and the first Millennium settings
-# (berition's, with its updaters off) and colors.
+# (berition's, with its updaters off) and colors. The settings file is copied once. After
+# that, demiarch-steam is what puts Material-Theme back when Millennium has cleared it.
 desktop_steam_setup() {
   local home dest=$DEMIARCH_DESTDIR v=$DEMIARCH_MILLENNIUM_VERSION c=$DEMIARCH_STEAM_SKIN_COMMIT
   home=$(config_home)
