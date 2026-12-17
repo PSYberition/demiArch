@@ -8,14 +8,22 @@
 #   minimize.sh toggle [ADDRESS]     minimize it, or restore it when it is minimized
 #   minimize.sh show-desktop         Super+D: show or hide the minimized windows
 #   minimize.sh adopt                tag windows left on special:minimized (older sessions)
+#   minimize.sh clear-all            un-minimize every window (switching to Tiling mode)
 #
 # A minimized window stays on its own workspace, so it stays in that workspace's inline
 # taskbar. It is tagged "demiarch-minimized"; a window rule in mode-common.lua makes tagged
 # windows invisible and deaf to clicks and focus. Super+D swaps the tag for
 # "demiarch-revealed", which shows them again, still minimized.
 #
-# The workspace each window was minimized from, and whether Super+D is showing them, are kept
-# in $XDG_RUNTIME_DIR/demiarch (session state; falls back to the state directory).
+# The workspace each window was minimized from, the maximized or fullscreen state it had, and
+# whether Super+D is showing them, are kept in $XDG_RUNTIME_DIR/demiarch (session state; falls
+# back to the state directory).
+#
+# Hyprland 0.57.2 hit-tests a workspace's maximized or fullscreen window before it looks at
+# no_focus (ViewHitTester.cpp), so a minimized window that is still maximized or fullscreen
+# would swallow clicks and scrolls. Minimizing therefore saves that state and takes the window
+# out of it; restoring puts it back. While Super+D shows the minimized windows they get their
+# state back, and lose it again when they are hidden.
 set -uo pipefail
 
 MIN_TAG=demiarch-minimized
@@ -28,6 +36,7 @@ else
 fi
 origins=$run_dir/minimized-origins
 revealed_flag=$run_dir/minimized-revealed
+fullscreen_states=$run_dir/minimized-fullscreen
 state=${XDG_STATE_HOME:-$HOME/.local/state}/demiarch
 
 command -v hyprctl >/dev/null && command -v jq >/dev/null || exit 0
@@ -71,40 +80,79 @@ sel() { printf 'window = "address:%s"' "$1"; }
 
 focus() { dispatch "hl.dsp.focus({ $(sel "$1") })"; }
 
-# ── remembered workspaces ────────────────────────────────────────────────────────────────
-remember_origin() {
-  local address=$1 ws=$2 tmp
+# ── remembered state (one "address<TAB>value" file per kind) ──────────────────────────────
+remember() {
+  local file=$1 address=$2 value=$3 tmp
   mkdir -p "$run_dir"
-  tmp=$(mktemp "$origins.XXXXXX" 2>/dev/null) || return 0
-  { [[ -r $origins ]] && awk -v a="$address" '$1 != a' "$origins"; printf '%s\t%s\n' "$address" "$ws"; } > "$tmp"
-  mv -f "$tmp" "$origins"
+  tmp=$(mktemp "$file.XXXXXX" 2>/dev/null) || return 0
+  { [[ -r $file ]] && awk -v a="$address" '$1 != a' "$file"; printf '%s\t%s\n' "$address" "$value"; } > "$tmp"
+  mv -f "$tmp" "$file"
 }
 
-origin_of() {
-  [[ -r $origins ]] && awk -v a="$1" '$1 == a { print $2; exit }' "$origins"
+recall() {
+  [[ -r $1 ]] && awk -v a="$2" '$1 == a { print $2; exit }' "$1"
   return 0
 }
 
-forget_origin() {
+forget() {
   local tmp
-  [[ -r $origins ]] || return 0
-  tmp=$(mktemp "$origins.XXXXXX" 2>/dev/null) || return 0
-  awk -v a="$1" '$1 != a' "$origins" > "$tmp"
-  mv -f "$tmp" "$origins"
+  [[ -r $1 ]] || return 0
+  tmp=$(mktemp "$1.XXXXXX" 2>/dev/null) || return 0
+  awk -v a="$2" '$1 != a' "$1" > "$tmp"
+  mv -f "$tmp" "$1"
 }
 
 # Drop entries of windows that are closed or no longer minimized.
-prune_origins() {
-  local tmp address keep=''
-  [[ -r $origins ]] || return 0
+prune() {
+  local file=$1 tmp address keep=''
+  [[ -r $file ]] || return 0
   while read -r address _; do
     if [[ -n $address ]] && window_exists "$address" && is_minimized "$address"; then
       keep+="$address "
     fi
-  done < "$origins"
-  tmp=$(mktemp "$origins.XXXXXX" 2>/dev/null) || return 0
-  awk -v keep=" $keep " 'index(keep, " " $1 " ")' "$origins" > "$tmp"
-  mv -f "$tmp" "$origins"
+  done < "$file"
+  tmp=$(mktemp "$file.XXXXXX" 2>/dev/null) || return 0
+  awk -v keep=" $keep " 'index(keep, " " $1 " ")' "$file" > "$tmp"
+  mv -f "$tmp" "$file"
+}
+
+remember_origin() { remember "$origins" "$1" "$2"; }
+origin_of() { recall "$origins" "$1"; }
+forget_origin() { forget "$origins" "$1"; }
+prune_origins() { prune "$origins"; prune "$fullscreen_states"; }
+
+# ── maximized / fullscreen ───────────────────────────────────────────────────────────────
+# fullscreen_mode ADDRESS: 1 maximized, 2 fullscreen, 0 otherwise (hyprctl clients -j).
+fullscreen_mode() { local m; m=$(field "$1" '.fullscreen // 0'); [[ $m =~ ^[0-9]+$ ]] && echo "$m" || echo 0; }
+
+# set_fullscreen ADDRESS MODE ACTION: hl.dsp.window.fullscreen takes a window selector, so it
+# acts on that window whether or not it has focus (Hyprland 0.57.2 LuaBindingsDispatchers.cpp).
+set_fullscreen() {
+  local mode
+  case $2 in
+    1) mode=maximized ;;
+    2) mode=fullscreen ;;
+    *) return 0 ;;
+  esac
+  dispatch "hl.dsp.window.fullscreen({ $(sel "$1"), mode = \"$mode\", action = \"$3\" })"
+}
+
+saved_fullscreen() { recall "$fullscreen_states" "$1"; }
+
+# Take a minimized window out of maximized/fullscreen while it is hidden.
+hide_fullscreen() {
+  local m
+  m=$(saved_fullscreen "$1")
+  [[ -n $m ]] && set_fullscreen "$1" "$m" unset
+  return 0
+}
+
+# Give a revealed or restored window back its maximized/fullscreen state.
+show_fullscreen() {
+  local m
+  m=$(saved_fullscreen "$1")
+  [[ -n $m ]] && set_fullscreen "$1" "$m" set
+  return 0
 }
 
 revealed() { [[ -e $revealed_flag ]]; }
@@ -117,6 +165,12 @@ minimize() {
   ws=$(window_workspace "$address")
   [[ $ws == special:* ]] && return 0
   remember_origin "$address" "$ws"
+  local fs
+  fs=$(fullscreen_mode "$address")
+  if [[ $fs == 1 || $fs == 2 ]]; then
+    remember "$fullscreen_states" "$address" "$fs"
+    revealed || set_fullscreen "$address" "$fs" unset
+  fi
   active=$(active_address)
   if revealed; then tag "$address" "+$SHOW_TAG"; else tag "$address" "+$MIN_TAG"; fi
   # The hidden window must not keep the keyboard: focus the most recently used (lowest
@@ -136,7 +190,7 @@ minimize() {
 
 restore() {
   local address=$1 ws origin
-  window_exists "$address" || { forget_origin "$address"; return 0; }
+  window_exists "$address" || { forget_origin "$address"; forget "$fullscreen_states" "$address"; return 0; }
   ws=$(window_workspace "$address")
   if [[ $ws == special:minimized ]]; then
     # Minimized by an older config: put it back on the workspace it came from.
@@ -148,6 +202,10 @@ restore() {
   tag "$address" "-$SHOW_TAG"
   forget_origin "$address"
   focus "$address"
+  show_fullscreen "$address"
+  forget "$fullscreen_states" "$address"
+  load_clients
+  prune_origins
 }
 
 toggle() {
@@ -164,6 +222,7 @@ show_desktop() {
       if has_tag "$address" "$SHOW_TAG"; then
         tag "$address" "-$SHOW_TAG"
         tag "$address" "+$MIN_TAG"
+        hide_fullscreen "$address"
       fi
     done
   else
@@ -172,6 +231,7 @@ show_desktop() {
       if has_tag "$address" "$MIN_TAG"; then
         tag "$address" "-$MIN_TAG"
         tag "$address" "+$SHOW_TAG"
+        show_fullscreen "$address"
       fi
     done
   fi
@@ -188,6 +248,27 @@ adopt() {
     if revealed; then tag "$address" "+$SHOW_TAG"; else tag "$address" "+$MIN_TAG"; fi
     remember_origin "$address" "$target"
   done
+}
+
+# Switching to Tiling mode: tags survive a reload, so windows minimized in Standard would show
+# up tiled in Tiling and vanish again on the way back. Un-minimize everything and drop the
+# saved state. Legacy windows on special:minimized go back to their workspace.
+clear_all() {
+  local address origin
+  for address in $(jq -r '.[] | .address' <<< "$clients"); do
+    if [[ $(window_workspace "$address") == special:minimized ]]; then
+      origin=$(origin_of "$address")
+      [[ $origin =~ ^[0-9]+$ ]] || origin=$(hyprctl activeworkspace -j 2>/dev/null | jq -r '.name // empty')
+      [[ -n $origin ]] && dispatch "hl.dsp.window.move({ $(sel "$address"), workspace = \"$origin\", follow = false })"
+    elif has_tag "$address" "$MIN_TAG"; then
+      show_fullscreen "$address"
+    fi
+    if has_tag "$address" "$MIN_TAG" || has_tag "$address" "$SHOW_TAG"; then
+      tag "$address" "-$MIN_TAG"
+      tag "$address" "-$SHOW_TAG"
+    fi
+  done
+  rm -f "$origins" "$fullscreen_states" "$revealed_flag"
 }
 
 cmd=${1:-}
@@ -214,7 +295,9 @@ case $cmd in
   adopt)
     [[ $(current_mode) == standard ]] || exit 0
     adopt ;;
+  clear-all)
+    clear_all ;;
   *)
-    echo "usage: minimize.sh minimize|toggle [ADDRESS] | restore ADDRESS | show-desktop | adopt" >&2
+    echo "usage: minimize.sh minimize|toggle [ADDRESS] | restore ADDRESS | show-desktop | adopt | clear-all" >&2
     exit 1 ;;
 esac

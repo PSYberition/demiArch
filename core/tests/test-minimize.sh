@@ -56,6 +56,16 @@ if mv:
     if c is not None:
         ws = mv.group(2)
         c["workspace"] = {"name": ws, "id": int(ws) if ws.isdigit() else -98}
+fs = re.search(r'window\.fullscreen\(\{ window = "address:(0x[0-9a-fA-F]+)", mode = "(maximized|fullscreen)", action = "(set|unset)"',
+              d)
+if fs:
+    c = find(fs.group(1))
+    if c is not None:
+        want = 1 if fs.group(2) == "maximized" else 2
+        if fs.group(3) == "set":
+            c["fullscreen"] = want
+        elif c.get("fullscreen", 0) == want:
+            c["fullscreen"] = 0
 f = re.search(r'(?<!window\.)focus\(\{ window = "address:(0x[0-9a-fA-F]+)"', d)
 if f:
     open(m + "/active", "w").write(f.group(1))
@@ -107,6 +117,11 @@ tags() { jq -r --arg a "$1" '.[] | select(.address == $a) | (.tags // []) | join
 ws() { jq -r --arg a "$1" '.[] | select(.address == $a) | .workspace.name' "$MOCK/clients.json"; }
 active() { cat "$MOCK/active"; }
 origins() { cat "$run_dir/minimized-origins" 2>/dev/null; }
+fsstate() { cat "$run_dir/minimized-fullscreen" 2>/dev/null; }
+fs() { jq -r --arg a "$1" '.[] | select(.address == $a) | .fullscreen // 0' "$MOCK/clients.json"; }
+# setfs ADDRESS MODE: make a window maximized (1) or fullscreen (2).
+setfs() { jq --arg a "$1" --argjson m "$2" 'map(if .address == $a then .fullscreen = $m else . end)' \
+  "$MOCK/clients.json" > "$MOCK/c" && mv "$MOCK/c" "$MOCK/clients.json"; }
 
 # ── minimize ─────────────────────────────────────────────────────────────────────────────
 setup standard; windows
@@ -270,6 +285,99 @@ if ! grep -q 0xb <<< "$(origins)" && grep -q 0xc <<< "$(origins)"; then ok "clos
 else bad "closed windows are pruned from the remembered workspaces ($(origins))"; fi
 
 if "$min" restore nonsense >/dev/null 2>&1; then bad "a bad address is rejected"; else ok "a bad address is rejected"; fi
+
+
+# ── maximized / fullscreen windows ───────────────────────────────────────────────────────
+# Hyprland 0.57.2 hit-tests a workspace's maximized or fullscreen window before no_focus, so a
+# minimized one must leave that state (and get it back when restored).
+for mode in 1 2; do
+  if [[ $mode == 1 ]]; then name=maximized; else name=fullscreen; fi
+  setup standard; windows
+  setfs 0xb "$mode"
+  "$min" minimize 0xb
+  if [[ $(tags 0xb) == demiarch-minimized && $(fs 0xb) == 0 ]] && grep -q "$(printf '0xb\t%s' "$mode")" <<< "$(fsstate)"; then
+    ok "minimizing a $name window takes it out of $name and saves that state"
+  else bad "minimizing a $name window takes it out of $name and saves that state (fs $(fs 0xb), saved $(fsstate))"; fi
+  if grep -q "window.fullscreen({ window = \"address:0xb\", mode = \"$name\", action = \"unset\" })" "$MOCK/log"; then
+    ok "the $name window is unset by address"
+  else bad "the $name window is unset by address"; fi
+
+  # Super+D shows it as it was, and hides it out of that state again.
+  "$min" show-desktop
+  r1=$(fs 0xb)
+  "$min" show-desktop
+  if [[ $r1 == "$mode" && $(fs 0xb) == 0 && $(tags 0xb) == demiarch-minimized ]] && grep -q 0xb <<< "$(fsstate)"; then
+    ok "Super+D shows a minimized $name window $name, and hides it out of $name again"
+  else bad "Super+D shows a minimized $name window $name, and hides it out of $name again ($r1 / $(fs 0xb))"; fi
+
+  "$min" restore 0xb
+  if [[ -z $(tags 0xb) && $(fs 0xb) == "$mode" && $(active) == 0xb && -z $(fsstate) ]]; then
+    ok "restoring a $name window makes it $name again and forgets the saved state"
+  else bad "restoring a $name window makes it $name again and forgets the saved state (fs $(fs 0xb), saved $(fsstate))"; fi
+done
+
+# A window minimized while Super+D shows the minimized windows stays as it is until hidden.
+setup standard; windows
+setfs 0xb 1
+"$min" show-desktop
+"$min" minimize 0xb
+m1=$(fs 0xb)
+"$min" show-desktop
+if [[ $m1 == 1 && $(fs 0xb) == 0 && $(tags 0xb) == demiarch-minimized ]]; then
+  ok "a maximized window minimized while revealed stays maximized until Super+D hides it"
+else bad "a maximized window minimized while revealed stays maximized until Super+D hides it ($m1 / $(fs 0xb))"; fi
+
+# Plain windows never get a fullscreen dispatch.
+setup standard; windows
+"$min" minimize 0xb
+"$min" restore 0xb
+if ! grep -q fullscreen "$MOCK/log" && [[ -z $(fsstate) ]]; then ok "minimizing a normal window does not touch fullscreen"
+else bad "minimizing a normal window does not touch fullscreen"; fi
+
+# ── clear-all (switching to Tiling mode) ─────────────────────────────────────────────────
+setup standard; windows
+setfs 0xb 1
+"$min" minimize 0xb
+"$min" minimize 0xc
+"$min" clear-all
+if [[ -z $(tags 0xb) && -z $(tags 0xc) && $(fs 0xb) == 1 && -z $(origins) && -z $(fsstate) ]]; then
+  ok "clear-all un-minimizes every window, gives maximized ones their state back and clears the state"
+else bad "clear-all un-minimizes every window, gives maximized ones their state back and clears the state (0xb: $(tags 0xb) fs $(fs 0xb), 0xc: $(tags 0xc))"; fi
+
+setup standard; windows
+"$min" minimize 0xb
+"$min" show-desktop
+"$min" clear-all
+if [[ -z $(tags 0xb) && ! -e $run_dir/minimized-revealed ]]; then ok "clear-all also clears revealed windows and the Super+D flag"
+else bad "clear-all also clears revealed windows and the Super+D flag ($(tags 0xb))"; fi
+
+# Legacy window on special:minimized goes back to its workspace.
+setup standard; windows
+"$min" minimize 0xd
+jq 'map(if .address == "0xd" then .tags = [] | .workspace = {id: -98, name: "special:minimized"} else . end)' \
+  "$MOCK/clients.json" > "$MOCK/c" && mv "$MOCK/c" "$MOCK/clients.json"
+"$min" clear-all
+if [[ $(ws 0xd) == 2 ]]; then ok "clear-all brings a legacy special:minimized window back to its workspace"
+else bad "clear-all brings a legacy special:minimized window back to its workspace ($(ws 0xd))"; fi
+
+# core/tools/mode calls clear-all when switching to Tiling, not when switching to Standard.
+mode_tool=$repo/tools/mode
+if [[ -f $mode_tool ]]; then
+  setup standard; windows
+  "$min" minimize 0xb
+  mkdir -p "$work/modehome/.config/hypr" "$work/modebin"
+  ln -sfn "$min" "$work/modehome/.config/hypr/minimize.sh"
+  ln -sfn "$work/bin/hyprctl" "$work/modebin/hyprctl"
+  runmode() { env PATH="$work/modebin:$PATH" HOME="$work/modehome" XDG_CONFIG_HOME="$work/modehome/.config" \
+    XDG_STATE_HOME="$work/state" XDG_RUNTIME_DIR="$work/run" DEMIARCH_ROOT="$repo" \
+    HYPRLAND_INSTANCE_SIGNATURE=test "$mode_tool" "$@" >/dev/null 2>&1; }
+  runmode standard
+  if [[ $(tags 0xb) == demiarch-minimized ]]; then ok "demiarch mode standard leaves minimized windows minimized"
+  else bad "demiarch mode standard leaves minimized windows minimized ($(tags 0xb))"; fi
+  runmode tiling
+  if [[ -z $(tags 0xb) && -z $(origins) ]]; then ok "demiarch mode tiling un-minimizes windows minimized in Standard"
+  else bad "demiarch mode tiling un-minimizes windows minimized in Standard ($(tags 0xb))"; fi
+fi
 
 printf '\n%d passed, %d failed\n' "$passed" "$failed"
 (( failed == 0 ))
