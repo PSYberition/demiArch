@@ -1325,9 +1325,10 @@ waybar_pill_polish_ok() {
   grep -q '^  border-top-left-radius: 10px;$' <<< "$(css_rule '#workspaces button:first-child')" || return 1
   grep -q '^  border-top-right-radius: 10px;$' <<< "$(css_rule '#workspaces button:last-child')" || return 1
 
-  # 3. Desktop number spacing: 10px before the number (card padding) and 10px after it before
-  # the first taskbar window; empty workspaces are no longer widened by the 16px minimum.
-  grep -qx '  margin-left: 10px;' <<< "$(css_rule '#workspaces .workspace-label + .taskbar-window')" || return 1
+  # 3. Desktop number spacing: 10px before the number (card padding) and a 2px margin after it
+  # before the first taskbar window, which with the window's padding and border gives ~11px;
+  # empty workspaces are no longer widened by the 16px minimum.
+  grep -qx '  margin-left: 2px;' <<< "$(css_rule '#workspaces .workspace-label + .taskbar-window')" || return 1
   ! grep -v '^/\*' "$css" | grep -q 'nth-child' || return 1
 }
 

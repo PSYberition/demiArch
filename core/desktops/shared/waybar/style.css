@@ -274,14 +274,15 @@ window#waybar.demiarch-bottom .modules-center {
 }
 
 /* Each window in a workspace's inline taskbar sits right after its workspace number. The first
-   window gets a 10px gap after the number (#75), the same as the 10px padding between the
-   card's left edge and the number, so the number has the same space on both sides. */
+   window gets a 2px margin after the number (#75); together with .taskbar-window's own 6px
+   padding and its border, that puts about 11px between the number and the window's content,
+   which visually balances the 10px padding between the card's left edge and the number. */
 #workspaces .taskbar-window {
   padding: 0 6px;
 }
 
 #workspaces .workspace-label + .taskbar-window {
-  margin-left: 10px;
+  margin-left: 2px;
 }
 
 /* Global app menu labels in the top left pill (#16), after the dA button and window title. */
