@@ -1202,14 +1202,34 @@ start_button_mark() {
   [[ -s $repo/desktops/shared/waybar/mark.svg ]]
 }
 
-# The Apps button shows only the dA mark: no "Apps" text (a single space, since waybar hides empty modules), the tooltip stays, and the mark has
+# The Apps button shows only the dA mark: no "Apps" text, the tooltip stays, and the mark has
 # the same 14px gap on both sides (23px mark + 2 x 14px = 51px).
 start_button_only_mark() {
-  grep -q '"format": " "' "$repo/desktops/shared/waybar/config.jsonc" || return 1
   ! grep -q '"format": "Apps"' "$repo/desktops/shared/waybar/config.jsonc" || return 1
   grep -q '"tooltip-format": "All your programs (Super+Space)"' "$repo/desktops/shared/waybar/config.jsonc" || return 1
-  sed -n '/^#custom-start {/,/^}/p' "$repo/desktops/shared/waybar/style.css" | grep -q 'padding: 0 14px;' || return 1
   sed -n '/^#custom-start {/,/^}/p' "$repo/desktops/shared/waybar/style.css" | grep -q 'min-width: 51px;'
+}
+
+# The Apps button in the bottom left pill (#48): the same 4px gap on all four sides inside the
+# outer pill (margin: 4px, no horizontal padding, which GTK would add on top of min-width and
+# which left a wide empty gap right of the mark), inner corners that follow the outer pill's
+# edge-anchored corners (0 10px 0 0: square, square, square, and 10px - 4px margin - 2px border
+# = 4px on the top right), the mark centered at its own size, and no " " space label: the label
+# is a zero-width space (U+200B, written as the JSON escape), with font-size: 0 on the button.
+start_button_spacing_ok() {
+  local css=$repo/desktops/shared/waybar/style.css jsonc=$repo/desktops/shared/waybar/config.jsonc
+  local start
+  start=$(sed -n '/^#custom-start {/,/^}/p' "$css")
+  grep -qx '  margin: 4px;' <<<"$start" || return 1
+  grep -qx '  padding: 0;' <<<"$start" || return 1
+  ! grep -q 'padding: 0 14px;' <<<"$start" || return 1
+  grep -qx '  border-radius: 0 4px 0 0;' <<<"$start" || return 1
+  grep -qx '  background-position: center, 0 0;' <<<"$start" || return 1
+  grep -qx '  background-size: 23px 26px, 100% 100%;' <<<"$start" || return 1
+  grep -qx '  font-size: 0;' <<<"$start" || return 1
+  grep -q 'border-radius: 0 10px 0 0;' <<<"$(sed -n '/^window#waybar.demiarch-bottom .modules-left {/,/^}/p' "$css")" || return 1
+  grep -qF '"format": "\u200b",' "$jsonc" || return 1
+  ! grep -qF '"format": " ",' "$jsonc"
 }
 
 check "module files have a title and a description" module_files_ok
@@ -1278,6 +1298,8 @@ check "Brave Origin is the browser, from the vetted AUR package, with no sudo ru
 check "the update counter is on both bars, always visible, offline-safe" update_counter_ok
 check "the dA mark is on the Apps button and follows the theme" start_button_mark
 check "the Apps button shows only the dA mark, tooltip kept" start_button_only_mark
+check "the Apps button has even gaps, matching inner corners and no space label (#48)" \
+  start_button_spacing_ok
 check "the browser color helper accepts only a color and fixes loose policy folders" browser_color_helper
 check "screensaver, then lock, then screen off; one lock path" idle_order
 check "kernel messages stay off the login console" quiet_console
@@ -1413,7 +1435,7 @@ display_settings_wired() {
     [[ " $(desktop_profile_links "$d") " == *" shared/hypr/display.sh:hypr/display.sh "* ]] || return 1
     [[ " $(desktop_profile_links "$d") " != *"display.lua"* ]] || return 1
   done
-  grep -q '"on-click": "~/.config/hypr/settings.sh"' "$repo/desktops/shared/waybar/config.jsonc" || return 1
+  grep -q '"on-click": "~/.config/hypr/settings.sh --anchor northwest"' "$repo/desktops/shared/waybar/config.jsonc" || return 1
   grep -q '^X-demiArch-Action=display.sh$' "$repo/desktops/shared/settings-apps/demiarch-display-settings.desktop" || return 1
   grep -q 'settings-apps' "$repo/desktops/shared/hypr/settings.sh" || return 1
   grep -q 'cheatsheet.txt' "$repo/desktops/shared/hypr/settings.sh" || return 1
@@ -1453,6 +1475,11 @@ check "wallpaper manager: settings-apps entry, linked in both profiles, ShellChe
   wallpaper_manager_wired
 check "wallpaper manager: enabled/ rotation toggles, image/video preview, rofi UI (mocked)" \
   bash "$repo/tests/test-wallpaper.sh"
+
+# Rofi corner anchoring (demiArch #51): keybinds open the rofi menus centred, the Waybar corner
+# buttons open them in their corner with --anchor, and the placement clears the bar height.
+check "rofi anchoring: keybinds centred, Waybar corner buttons anchored, backdrop kept (mock rofi)" \
+  bash "$repo/tests/test-rofi-anchor.sh"
 
 # The Waybar clock follows the user's locale (demiArch #49): date order and 12/24 hour time from
 # LC_ALL / LC_TIME / LANG / /etc/locale.conf, rendered by clock-locale.sh when bar.sh starts Waybar.
