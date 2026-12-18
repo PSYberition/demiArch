@@ -113,6 +113,8 @@ fi
 pkill -u "$uid" -x rofi 2>/dev/null
 exec 9>&-
 
+"$here/rofi-backdrop.sh"  # blur and dim behind the bars while rofi is open (#29)
+
 # One row per app: the name, shown with its icon (rofi's dmenu icon protocol).
 declare -a ids=()
 rows=()
@@ -131,13 +133,12 @@ done < <(list_apps)
 
 lines=${#ids[@]}
 (( lines > 8 )) && lines=8
-height=$(( 86 + 42 * lines ))
-
-# -format i gives the row number, so names never have to be matched back. The launcher theme
-# makes the window the whole screen, so its padding centres the hub's own box.
+# -format i gives the row number, so names never have to be matched back. The window is the
+# hub's own box (420px wide, sized to the rows), as on the power menu, so a click outside it
+# closes the hub (#29).
 index=$(printf '%b\n' "${rows[@]}" \
   | rofi -dmenu -i -no-custom -show-icons -format i -p Settings \
-      -theme-str "window { width: 420px; height: 0px; padding: calc((100% - ${height}px) / 2) calc((100% - 420px) / 2); } listview { lines: $lines; fixed-height: false; } inputbar { children: [ prompt, entry ]; spacing: 8px; } prompt { text-color: @primary; } entry { placeholder: \"Search settings\"; }") || exit 0
+      -theme-str "window { width: 420px; height: 0px; } listview { lines: $lines; fixed-height: false; } inputbar { children: [ prompt, entry ]; spacing: 8px; } prompt { text-color: @primary; } entry { placeholder: \"Search settings\"; }") || exit 0
 
 [[ $index =~ ^[0-9]+$ && $index -lt ${#ids[@]} ]] || exit 0
 launch_app "${ids[$index]}"

@@ -261,6 +261,47 @@ gtk_folders_made() {
     && grep -q 'define-color accent_bg_color' "$repo/desktops/shared/matugen/templates/gtk.css"
 }
 
+# #29: clicking outside the rofi box closes rofi again. rofi's window is the box itself (not a
+# fullscreen window whose transparent padding counted as inside), and the strips behind the
+# bars are blurred and dimmed by the backdrop rofi-backdrop.py shows while rofi is open.
+rofi_closes_on_outside_click() {
+  local theme=$repo/desktops/shared/rofi/theme.rasi hypr=$repo/desktops/shared/hypr d f
+  local window mainbox
+  grep -q 'click-to-exit: *true' "$repo/desktops/shared/rofi/config.rasi" || return 1
+  ! grep -R -q '^[[:space:]]*fullscreen: *true' "$repo/desktops/shared/rofi" || return 1
+  window=$(sed -n '/^window {/,/^}/p' "$theme")
+  [[ $window == *'width:            640px;'* && $window == *'height:           420px;'* ]] || return 1
+  [[ $window == *'background-color: @surface;'* && $window == *'border:           3px;'* ]] || return 1
+  [[ $window != *padding* ]] || return 1
+  mainbox=$(sed -n '/^mainbox {/,/^}/p' "$theme")
+  [[ $mainbox != *border* && $mainbox != *background-color* ]] || return 1
+  # The dmenus no longer pad a fullscreen window around their box either.
+  for f in power.sh settings.sh display.sh; do
+    ! grep -q 'padding: calc((100%' "$hypr/$f" || return 1
+  done
+  # The backdrop: a top layer (above the bars, below rofi), exclusive zone -1 (over the bars),
+  # no keyboard, shown while rofi runs, and a click on it closes rofi.
+  [[ -x $hypr/rofi-backdrop.py && -x $hypr/rofi-backdrop.sh ]] || return 1
+  grep -q 'set_namespace(window, NAMESPACE)' "$hypr/rofi-backdrop.py" || return 1
+  grep -q '^NAMESPACE = "demiarch-rofi-backdrop"' "$hypr/rofi-backdrop.py" || return 1
+  grep -q 'set_layer(window, GtkLayerShell.Layer.TOP)' "$hypr/rofi-backdrop.py" || return 1
+  grep -q 'set_exclusive_zone(window, -1)' "$hypr/rofi-backdrop.py" || return 1
+  grep -q 'KeyboardMode.NONE' "$hypr/rofi-backdrop.py" || return 1
+  grep -q 'button-press-event", close_rofi' "$hypr/rofi-backdrop.py" || return 1
+  grep -q 'backdrop.poll' "$hypr/rofi-backdrop.py" || return 1
+  grep -q '9>&-' "$hypr/rofi-backdrop.sh" || return 1
+  grep -q 'namespace = "^demiarch-rofi-backdrop$" }, dim_around = true, blur = true' "$hypr/rules.lua" || return 1
+  grep -q 'namespace = "^rofi$" }, dim_around = true, blur = true' "$hypr/rules.lua" || return 1
+  grep -q 'rofi-backdrop.sh' "$hypr/autostart.lua" || return 1
+  for f in launcher.sh power.sh settings.sh display.sh; do
+    grep -q 'rofi-backdrop.sh' "$hypr/$f" || return 1
+  done
+  for d in standard tiling; do
+    [[ " $(desktop_profile_links "$d") " == *" shared/hypr/rofi-backdrop.py:hypr/rofi-backdrop.py "* ]] || return 1
+    [[ " $(desktop_profile_links "$d") " == *" shared/hypr/rofi-backdrop.sh:hypr/rofi-backdrop.sh "* ]] || return 1
+  done
+}
+
 # The power menu is a rofi dmenu (closes on an outside click like the drawer), and it still
 # runs the chosen action. wofi is gone from the scripts.
 power_menu_is_rofi() {
@@ -587,8 +628,8 @@ machine_nvidia() {
     desktop_machine_text > "$file"
   grep -q 'LIBVA_DRIVER_NAME' "$file" && grep -q '"nvidia"' "$file" \
     && grep -q 'NVD_BACKEND' "$file" \
-    && grep -q 'DP-1' "$file" && grep -q '3840x2160' "$file" \
-    && grep -q 'DP-2' "$file" && grep -q '2560x1440' "$file" \
+    && grep -q 'DP-1' "$file" && grep -q 'DP-2' "$file" \
+    && [[ $(grep -c 'mode = "highrr"' "$file") == 2 ]] \
     && grep -q 'auto-right' "$file" \
     && ! grep -q 'LIBGL_ALWAYS_SOFTWARE' "$file"
 }
@@ -686,6 +727,15 @@ ws = bottom["hyprland/workspaces"]
 assert ws["persistent-workspaces"] == {"*": [1, 2, 3, 4, 5]}
 tb = ws["workspace-taskbar"]
 assert tb["enable"] is True and "{address}" in tb["on-click-window"] and "{button}" in tb["on-click-window"]
+# Waybar only reads workspace-taskbar when the module format contains {windows}; without it the
+# inline taskbar is silently skipped and no windows show inside the workspace buttons (#37).
+for bar in bars:
+    for name, mod in bar.items():
+        if name.split("#")[0] == "hyprland/workspaces" and isinstance(mod, dict):
+            taskbar = mod.get("workspace-taskbar")
+            if isinstance(taskbar, dict) and taskbar.get("enable") is True:
+                assert "{windows}" in mod.get("format", "{name}"), "%s: %s format needs {windows} for its taskbar" % (bar.get("name"), name)
+assert ws["format"] == "{name}{windows}", "workspace number, then its windows, with no trailing space when empty"
 mode = bottom["custom/mode"]
 assert mode["exec"] == "demiarch mode status --waybar" and mode["return-type"] == "json"
 assert mode["signal"] == 9 and mode["on-click"] == "demiarch mode toggle"
@@ -1052,7 +1102,8 @@ grok_bot_adopts_old_updater() {
 }
 
 # The update counter: both bars have it, it is always visible, it reads only a cache in the bar
-# and counts pacman, vetted AUR and release updates (all mocked here, no network, no pacman).
+# and counts only the demiArch releases behind (demiArch #35); pacman, vetted AUR and the
+# releases list are all mocked here, no network, no pacman.
 update_counter_ok() {
   local script=$repo/desktops/shared/waybar/updates.sh bin=$work/upd/bin out
   local d
@@ -1068,7 +1119,7 @@ update_counter_ok() {
   printf '#!/bin/sh\ncase "$1" in -Qq) exit 0;; -Q) echo "$3 1.0-1";; esac\n' > "$bin/pacman"
   printf '#!/bin/sh\n[ "$1" = "$2" ] && echo 0 || echo 1\n' > "$bin/vercmp"
   printf '#!/bin/sh\ncase "$*" in\n *aur.archlinux*) echo %s;;\n *api.github*) echo %s;;\nesac\n' \
-    "'{\"results\":[{\"Name\":\"foo\",\"Version\":\"2-1\",\"Maintainer\":\"someone\"}]}'" "'{\"tag_name\":\"v9.9.9\"}'" > "$bin/curl"
+    "'{\"results\":[{\"Name\":\"foo\",\"Version\":\"2-1\",\"Maintainer\":\"someone\"}]}'" "'[{\"tag_name\":\"v9.9.9\",\"draft\":false,\"prerelease\":false}]'" > "$bin/curl"
   chmod +x "$bin"/*
   echo 0.1.0 > "$work/upd/tb/VERSION"
   local env=(env "PATH=$bin:$PATH" "XDG_CACHE_HOME=$work/upd/cache" "DEMIARCH_TOOLBOX_DIR=$work/upd/tb" "DEMIARCH_STATE_FILE=$work/upd/none")
@@ -1079,12 +1130,14 @@ update_counter_ok() {
   for _ in 1 2 3 4 5 6 7 8 9 10; do [[ -s $work/upd/cache/demiarch/updates.cache ]] && break; sleep 0.3; done
   sleep 0.3
   out=$("${env[@]}" bash "$script" show)
-  jq -e '.class == "pending" and (.text | endswith(" 4"))' <<<"$out" >/dev/null || return 1
+  # 2 pacman + 1 AUR + 1 release behind: only the release counts on the badge.
+  jq -e '.class == "pending" and (.text | endswith(" 1"))' <<<"$out" >/dev/null || return 1
+  jq -e '.tooltip | contains("System packages: 2") and contains("Vetted AUR packages: 1")' <<<"$out" >/dev/null || return 1
   # Offline: the lookups fail, the last answers stay, and nothing hangs.
   printf '#!/bin/sh\nexit 6\n' > "$bin/curl"
   rm -f "$work/upd/cache/demiarch/updates.lock"
   "${env[@]}" bash "$script" refresh || return 1
-  jq -e '.text | endswith(" 4")' <<<"$("${env[@]}" bash "$script" show)" >/dev/null || return 1
+  jq -e '.text | endswith(" 1")' <<<"$("${env[@]}" bash "$script" show)" >/dev/null || return 1
 }
 
 # The dA mark on the Apps button: a matugen template (follows the theme), a first copy, the CSS.
@@ -1126,6 +1179,9 @@ check "Vesktop's theme file is refreshed once per release, old one kept as .bak"
 check "demiArch never sets GTK_THEME" no_gtk_theme_env
 check "the GTK folders exist for matugen's gtk.css, with named colors and variables" gtk_folders_made
 check "the power menu is a rofi dmenu and runs the chosen action" power_menu_is_rofi
+check "rofi closes on a click outside its box, and the backdrop blurs and dims behind the bars (#29)" \
+  rofi_closes_on_outside_click
+
 check "Maple Mono NF is the monospace font, with each script's standard font in fontconfig" fonts_are_maple_with_standards
 check "windows are placed (remembered, cascaded) on both installs" window_placement_both
 check "demiarch-btop restarts btop for new colors and ends when btop quits" btop_wrapper_restarts
@@ -1323,6 +1379,10 @@ check "display settings: modes, live apply, persistence, revert and reset (mock 
 # apps, the dA Settings Hub, and the links that put the settings apps in the main launcher.
 check "settings hub and launcher: registry, dA Settings Hub and launcher links (mock rofi, ghostty and display.sh)" \
   bash "$repo/tests/test-settings-hub.sh"
+# The bar's update counter counts only published demiArch releases behind the installed one
+# (demiArch #35); the pacman and vetted AUR counts stay in the tooltip.
+check "update counter: demiArch releases behind on the badge, package breakdown in the tooltip (mocked)" \
+  bash "$repo/tests/test-updates.sh"
 
 printf '\n%d passed, %d failed\n' "$passed" "$failed"
 (( failed == 0 ))
