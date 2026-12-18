@@ -140,8 +140,8 @@ state_repo_url_is_legacy() {
   url=${url%.git}
   url=${url%/}
   url=${url/#git@github.com:/github.com/}
-  url=${url#ssh://git@github.com/}
-  url=${url#git://github.com/}
+  url=${url#ssh://git@}
+  url=${url#git://}
   url=${url#https://}
   url=${url#http://}
   url=${url#www.}

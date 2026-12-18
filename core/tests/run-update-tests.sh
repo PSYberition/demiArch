@@ -686,7 +686,8 @@ converge_migrates_legacy_repo_url() {
   local u
 
   for u in "$(legacy_url demiArch '')" "$(legacy_url demiArch .git)" "$(legacy_url "$(printf "Dem%s" iarch)" '')" \
-      "$(legacy_url "$(printf "Dem%s" iarch)" .git)" "$(legacy_url DEMIARCH /)" "git@github.com:PSYberition/demiArch.git"; do
+      "$(legacy_url "$(printf "Dem%s" iarch)" .git)" "$(legacy_url DEMIARCH /)" "git@github.com:PSYberition/demiArch.git" \
+      ssh://git@github.com/PSYberition/demiArch.git git://github.com/PSYberition/demiArch.git; do
     fresh_machine; saved_state standard "$u"
     run converge --skip-packages || { cat "$FAKE/out"; return 1; }
     [[ $(state_of DEMIARCH_REPO_URL) == "$DEMIARCH_DEFAULT_REPO_URL" ]] || { echo "not migrated: $u"; return 1; }
