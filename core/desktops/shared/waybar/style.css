@@ -271,17 +271,6 @@ window#waybar.demiarch-bottom .modules-center {
   background: transparent;
 }
 
-#custom-menu-0:hover,
-#custom-menu-1:hover,
-#custom-menu-2:hover,
-#custom-menu-3:hover,
-#custom-menu-4:hover,
-#custom-menu-5:hover,
-#custom-menu-6:hover,
-#custom-menu-7:hover {
-  background: alpha(@tertiary, 0.18);
-}
-
 /* The active window title, always shown in the top left pill between dA and the menu slots. */
 #custom-window-title {
   padding: 0 10px;
@@ -424,6 +413,14 @@ window#waybar.demiarch-bottom .modules-center {
 
 /* Hover swaps the gradient, like the Apps button. */
 #custom-settings:hover,
+#custom-menu-0:hover,
+#custom-menu-1:hover,
+#custom-menu-2:hover,
+#custom-menu-3:hover,
+#custom-menu-4:hover,
+#custom-menu-5:hover,
+#custom-menu-6:hover,
+#custom-menu-7:hover,
 #clock:hover,
 #custom-power:hover,
 #tray:hover,

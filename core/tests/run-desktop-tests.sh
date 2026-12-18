@@ -1250,6 +1250,13 @@ pill_standard_ok() {
   grep -qx '  color: @surface;' <<< "$(css_group_last '#workspaces button,')" || return 1
   workspace_cards_ok || return 1
   adaptive_pill_corners_ok || return 1
+  # Menu pills keep the reversed dA gradient on hover (#58 review): no stale flat hover rule.
+  ! grep -A9 '^#custom-menu-0:hover' "$css" | grep -q 'alpha(@tertiary, 0.18)' || return 1
+  hover=$(css_group_last '#custom-settings:hover,')
+  for i in 0 1 2 3 4 5 6 7; do
+    grep -qx "#custom-menu-$i:hover," <<< "$hover" || return 1
+    grep -qx '  background-image: linear-gradient(45deg, @tertiary, @primary);' <<< "$(css_group_last "#custom-menu-$i:hover,")" || return 1
+  done
   # The gear icon before dA on the top-left settings button.
   sed 's|^ *//.*||' "$jsonc" | jq -e '.[0]["custom/settings"].format == "\uf013  dA"' >/dev/null || return 1
   settings=$(sed 's|^ *//.*||' "$jsonc" | jq -r '.[0]["custom/settings"]["tooltip-format"]')
