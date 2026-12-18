@@ -798,6 +798,46 @@ workspace_cards_ok() {
   ! sed -n '/^#workspaces button.active,/,/^}/p' "$repo/desktops/shared/waybar/style.css" | grep -q 'background: alpha(@primary' || return 1
 }
 
+# The edge-anchored pills and the workspace cards hide their borders along the screen edges and
+# keep the borders on the sides that face into the screen. Each rule must hide exactly the sides
+# that touch a screen edge: top and left, top, top and right, bottom and left, bottom and right
+# for the five pills, and the bottom for every workspace card.
+screen_edge_borders_hidden_ok() {
+  local selector edge_sides hidden_sides side rule pill_group
+  while IFS='|' read -r selector edge_sides; do
+    # The bottom right pill's selector is also the last line of the shared pill group rule, so
+    # take the last rule that starts with the selector, which is its own edge-anchored rule.
+    rule=$(awk -v sel="$selector" '
+      $0 == sel " {" { on = 1; block = "" }
+      on { block = block $0 "\n" }
+      on && /^}/ { on = 0; last = block }
+      END { printf "%s", last }
+    ' "$repo/desktops/shared/waybar/style.css")
+    [[ -n $rule ]] || return 1
+    # A shorthand that clears the whole border would hide the inward sides too.
+    ! grep -Eq '^  border(-style|-width)?: (none|0)' <<< "$rule" || return 1
+    # The hidden sides, sorted so the order they are listed in does not matter.
+    hidden_sides=$(for side in top right bottom left; do
+      if grep -qx "  border-$side: none;" <<< "$rule"; then echo "$side"; fi
+    done | sort | tr '\n' ' ')
+    [[ $hidden_sides == "$(tr ' ' '\n' <<< "$edge_sides" | sort | tr '\n' ' ')" ]] || return 1
+  done <<'EOF'
+window#waybar.demiarch-top .modules-left|top left
+window#waybar.demiarch-top .modules-center|top
+window#waybar.demiarch-top .modules-right|top right
+window#waybar.demiarch-bottom .modules-left|bottom left
+window#waybar.demiarch-bottom .modules-right|bottom right
+#workspaces button|bottom
+EOF
+  # The inward sides of the pills still get the shared 2px border from the pill group rule.
+  pill_group=$(awk '
+    /^window#waybar.demiarch-top .modules-left,$/ { on = 1 }
+    on { print }
+    on && /^}/ { exit }
+  ' "$repo/desktops/shared/waybar/style.css")
+  grep -q 'border: 2px solid alpha(@primary, 0.35);' <<< "$pill_group"
+}
+
 # Both bars are transparent, and each of the six module groups is its own floating pill: top
 # left settings and window title, top centre clock, top right power, bottom left Apps, bottom
 # centre workspaces with their taskbars, bottom right tray and status.
@@ -1291,6 +1331,8 @@ global_app_menu_ok() {
 check "the shared bar config is valid: six panels, workspaces 1-5 with inline taskbars" bars_ok
 check "global app menu registrar, slots, title fallback and unit tests" global_app_menu_ok
 check "both bars are transparent with edge-anchored floating pills and grouped workspace cards" floating_pills_ok
+check "Waybar pills and workspace cards hide their borders along the screen edges" \
+  screen_edge_borders_hidden_ok
 check "native still works and means tiling" native_means_tiling
 check "a dry run links every file and writes the hardware layer" dry_run_links
 check "the desktops use ly instead of SDDM" ly_replaces_sddm
