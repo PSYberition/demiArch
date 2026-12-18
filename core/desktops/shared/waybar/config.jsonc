@@ -1,12 +1,13 @@
-// demiArch desktop: two transparent bars whose six module groups are styled as separate
-// floating pills in style.css, the same in Standard and Tiling mode (like the psyberition.dev
-// demo):
+// demiArch desktop: two transparent bars whose module groups are styled in style.css as separate
+// floating pills flush against their screen edges (no margins), the same in Standard and Tiling
+// mode (like the psyberition.dev demo):
 //   top left      the dA settings button, the active window's title (always shown), then the
 //                 focused app's global menu (File, Edit, …) when it exports one
 //   top center    clock
 //   top right     power button
 //   bottom left   Apps (the rofi drawer)
-//   bottom center workspaces 1 to 5, each with its own inline taskbar of open windows, in one pill
+//   bottom center workspaces 1 to 5, each with its own inline taskbar of open windows, each
+//                 workspace its own grouped card; the active one pops up taller
 //   bottom right  system tray and status, with the Standard / Tiling mode button
 // Switching modes never changes these bars; only the mode button's icon changes.
 [
@@ -15,10 +16,10 @@
     "layer": "bottom",
     "height": 44,
     "spacing": 6,
-    "margin-left": 12,
-    "margin-right": 12,
+    "margin-left": 0,
+    "margin-right": 0,
     "position": "top",
-    "margin-top": 8,
+    "margin-top": 0,
     "margin-bottom": 0,
     "modules-left": [
       "custom/settings",
@@ -41,7 +42,7 @@
     "custom/settings": {
       "format": "dA",
       "tooltip-format": "demiArch settings",
-      "on-click": "~/.config/hypr/settings.sh"
+      "on-click": "~/.config/hypr/settings.sh --anchor northwest"
     },
     // Global app menu (#16): appmenu.py (the com.canonical.AppMenu.Registrar daemon) writes one
     // JSON file per slot and refreshes these modules with SIGRTMIN+10. A slot is empty, and so
@@ -127,7 +128,7 @@
     "custom/power": {
       "format": "⏻",
       "tooltip-format": "Lock, log out, restart or shut down",
-      "on-click": "~/.config/hypr/power.sh"
+      "on-click": "~/.config/hypr/power.sh --anchor northeast"
     }
   },
   {
@@ -135,11 +136,11 @@
     "layer": "bottom",
     "height": 44,
     "spacing": 6,
-    "margin-left": 12,
-    "margin-right": 12,
+    "margin-left": 0,
+    "margin-right": 0,
     "position": "bottom",
     "margin-top": 0,
-    "margin-bottom": 8,
+    "margin-bottom": 0,
     "modules-left": [
       "custom/start"
     ],
@@ -155,10 +156,12 @@
       "bluetooth",
       "custom/notifications"
     ],
+    // Waybar hides a custom module whose text is empty, so the label is a zero-width space
+    // (U+200B) instead of the " " used before; #custom-start also sets font-size: 0 (#48).
     "custom/start": {
-      "format": " ",
+      "format": "\u200b",
       "tooltip-format": "All your programs (Super+Space)",
-      "on-click": "~/.config/hypr/launcher.sh"
+      "on-click": "~/.config/hypr/launcher.sh --anchor southwest"
     },
     // Workspaces 1 to 5 are always shown, and each one holds its own inline taskbar: the open
     // windows of that workspace, as icon and title, right after its number. Clicking a window

@@ -740,7 +740,10 @@ mode = bottom["custom/mode"]
 assert mode["exec"] == "demiarch mode status --waybar" and mode["return-type"] == "json"
 assert mode["signal"] == 9 and mode["on-click"] == "demiarch mode toggle"
 assert top["custom/settings"]["format"] == "dA"
-assert top["margin-top"] == bottom["margin-bottom"] == 8
+# Both bars are flush against the screen edges (#45): no margin on any side.
+assert top["margin-top"] == bottom["margin-bottom"] == 0
+assert top.get("margin-left", 0) == top.get("margin-right", 0) == 0
+assert bottom.get("margin-left", 0) == bottom.get("margin-right", 0) == 0
 assert top.get("margin-bottom", 0) == bottom.get("margin-top", 0) == 0
 for key in ("height", "spacing", "margin-left", "margin-right", "layer"):
     assert top[key] == bottom[key], key
@@ -748,8 +751,9 @@ for key in ("height", "spacing", "margin-left", "margin-right", "layer"):
   [[ -x $repo/desktops/shared/waybar/taskbar.sh && -x $repo/desktops/shared/waybar/appmenu.py && -x $repo/desktops/shared/waybar/appmenu-slot.sh ]]
 }
 
-# Adaptive pill corners: the corners facing the screen edge(s) a pill sits near are 4px,
-# and the corners opposite them keep the original 10px (clockwise from the top left).
+# Edge-anchored pill corners (#45): every corner of a pill that touches a screen edge is square
+# (0px), and only the corners facing into the screen keep the normal 10px. The bottom centre
+# group is no longer a pill; it holds the workspace cards (workspace_cards_ok).
 adaptive_pill_corners_ok() {
   local css=$repo/desktops/shared/waybar/style.css
   local selector radii
@@ -757,13 +761,41 @@ adaptive_pill_corners_ok() {
     [[ $(sed -n "/^$selector {/,/^}/p" "$css" | sed -n 's/^  border-radius: \(.*\);$/\1/p') == "$radii" ]] \
       || return 1
   done <<'EOF'
-window#waybar\.demiarch-top \.modules-left|4px 4px 10px 4px
-window#waybar\.demiarch-top \.modules-center|4px 4px 10px 10px
-window#waybar\.demiarch-top \.modules-right|4px 4px 4px 10px
-window#waybar\.demiarch-bottom \.modules-left|4px 10px 4px 4px
-window#waybar\.demiarch-bottom \.modules-center|10px 10px 4px 4px
-window#waybar\.demiarch-bottom \.modules-right|10px 4px 4px 4px
+window#waybar\.demiarch-top \.modules-left|0 0 10px 0
+window#waybar\.demiarch-top \.modules-center|0 0 10px 10px
+window#waybar\.demiarch-top \.modules-right|0 0 0 10px
+window#waybar\.demiarch-bottom \.modules-left|0 10px 0 0
+window#waybar\.demiarch-bottom \.modules-right|10px 0 0 0
 EOF
+  # None of the old 4px floating-gap radii remain.
+  ! grep -Eq 'border-radius:[^;]*\b4px 4px 10px|border-radius: (4px 10px|10px 10px 4px|10px 4px)' "$css"
+}
+
+# The bottom workspace row is a line of distinct Arcessa-style grouped cards with a small gap,
+# flush with the bottom edge, and the active workspace pops up to the full bar height with full
+# top rounding instead of an active highlight color (#45).
+css_rule() { awk -v sel="$1" '$0 == sel " {" { on = 1 } on { print } on && /^}/ { exit }' "$repo/desktops/shared/waybar/style.css"; }
+workspace_cards_ok() {
+  local group cards active
+  group=$(css_rule 'window#waybar.demiarch-bottom .modules-center')
+  grep -q 'background: transparent;' <<< "$group" && grep -q 'border: none;' <<< "$group" || return 1
+  ! grep -q 'border-radius' <<< "$group" || return 1
+  cards=$(css_rule '#workspaces button')
+  grep -q 'background: alpha(@surface, 0.88);' <<< "$cards" || return 1
+  grep -q 'border: 2px solid alpha(@primary, 0.35);' <<< "$cards" || return 1
+  # Small gap between neighbouring cards (2px on each side), no gap under them.
+  grep -Eq '^  margin: [0-9]+px [1-4]px 0 [1-4]px;$' <<< "$cards" || return 1
+  # Inner shared edges are tighter (4px); bottom corners are square against the bottom edge.
+  grep -q '^  border-radius: 4px 4px 0 0;$' <<< "$cards" || return 1
+  grep -q '^  border-top-left-radius: 10px;$' <<< "$(css_rule '#workspaces button:first-child')" || return 1
+  grep -q '^  border-top-right-radius: 10px;$' <<< "$(css_rule '#workspaces button:last-child')" || return 1
+  active=$(css_rule '#workspaces button.active')
+  grep -q '^  margin-top: 0;$' <<< "$active" || return 1
+  grep -q '^  border-radius: 10px 10px 0 0;$' <<< "$active" || return 1
+  ! grep -q 'background\|box-shadow' <<< "$active" || return 1
+  # The old active highlight no longer applies to workspace buttons.
+  ! grep -q '^#workspaces button.active,$' <<< "$(sed -n '/^#workspaces .taskbar-window.active {/,/^}/p' "$repo/desktops/shared/waybar/style.css")" || return 1
+  ! sed -n '/^#workspaces button.active,/,/^}/p' "$repo/desktops/shared/waybar/style.css" | grep -q 'background: alpha(@primary' || return 1
 }
 
 # Both bars are transparent, and each of the six module groups is its own floating pill: top
@@ -788,6 +820,7 @@ floating_pills_ok() {
   grep -q 'border: 2px solid alpha(@primary, 0.35);' <<< "$pills" || return 1
   ! grep -q 'border-radius' <<< "$pills" || return 1
   adaptive_pill_corners_ok || return 1
+  workspace_cards_ok || return 1
   ! grep -q 'standard-top\|standard-bottom' "$css" || return 1
   grep -q '^#custom-mode {' "$css" && grep -q '^#custom-settings {' "$css"
 }
@@ -1169,14 +1202,34 @@ start_button_mark() {
   [[ -s $repo/desktops/shared/waybar/mark.svg ]]
 }
 
-# The Apps button shows only the dA mark: no "Apps" text (a single space, since waybar hides empty modules), the tooltip stays, and the mark has
+# The Apps button shows only the dA mark: no "Apps" text, the tooltip stays, and the mark has
 # the same 14px gap on both sides (23px mark + 2 x 14px = 51px).
 start_button_only_mark() {
-  grep -q '"format": " "' "$repo/desktops/shared/waybar/config.jsonc" || return 1
   ! grep -q '"format": "Apps"' "$repo/desktops/shared/waybar/config.jsonc" || return 1
   grep -q '"tooltip-format": "All your programs (Super+Space)"' "$repo/desktops/shared/waybar/config.jsonc" || return 1
-  sed -n '/^#custom-start {/,/^}/p' "$repo/desktops/shared/waybar/style.css" | grep -q 'padding: 0 14px;' || return 1
   sed -n '/^#custom-start {/,/^}/p' "$repo/desktops/shared/waybar/style.css" | grep -q 'min-width: 51px;'
+}
+
+# The Apps button in the bottom left pill (#48): the same 4px gap on all four sides inside the
+# outer pill (margin: 4px, no horizontal padding, which GTK would add on top of min-width and
+# which left a wide empty gap right of the mark), inner corners that follow the outer pill's
+# edge-anchored corners (0 10px 0 0: square, square, square, and 10px - 4px margin - 2px border
+# = 4px on the top right), the mark centered at its own size, and no " " space label: the label
+# is a zero-width space (U+200B, written as the JSON escape), with font-size: 0 on the button.
+start_button_spacing_ok() {
+  local css=$repo/desktops/shared/waybar/style.css jsonc=$repo/desktops/shared/waybar/config.jsonc
+  local start
+  start=$(sed -n '/^#custom-start {/,/^}/p' "$css")
+  grep -qx '  margin: 4px;' <<<"$start" || return 1
+  grep -qx '  padding: 0;' <<<"$start" || return 1
+  ! grep -q 'padding: 0 14px;' <<<"$start" || return 1
+  grep -qx '  border-radius: 0 4px 0 0;' <<<"$start" || return 1
+  grep -qx '  background-position: center, 0 0;' <<<"$start" || return 1
+  grep -qx '  background-size: 23px 26px, 100% 100%;' <<<"$start" || return 1
+  grep -qx '  font-size: 0;' <<<"$start" || return 1
+  grep -q 'border-radius: 0 10px 0 0;' <<<"$(sed -n '/^window#waybar.demiarch-bottom .modules-left {/,/^}/p' "$css")" || return 1
+  grep -qF '"format": "\u200b",' "$jsonc" || return 1
+  ! grep -qF '"format": " ",' "$jsonc"
 }
 
 check "module files have a title and a description" module_files_ok
@@ -1237,7 +1290,7 @@ global_app_menu_ok() {
 
 check "the shared bar config is valid: six panels, workspaces 1-5 with inline taskbars" bars_ok
 check "global app menu registrar, slots, title fallback and unit tests" global_app_menu_ok
-check "both bars are transparent with six floating pills" floating_pills_ok
+check "both bars are transparent with edge-anchored floating pills and grouped workspace cards" floating_pills_ok
 check "native still works and means tiling" native_means_tiling
 check "a dry run links every file and writes the hardware layer" dry_run_links
 check "the desktops use ly instead of SDDM" ly_replaces_sddm
@@ -1245,6 +1298,8 @@ check "Brave Origin is the browser, from the vetted AUR package, with no sudo ru
 check "the update counter is on both bars, always visible, offline-safe" update_counter_ok
 check "the dA mark is on the Apps button and follows the theme" start_button_mark
 check "the Apps button shows only the dA mark, tooltip kept" start_button_only_mark
+check "the Apps button has even gaps, matching inner corners and no space label (#48)" \
+  start_button_spacing_ok
 check "the browser color helper accepts only a color and fixes loose policy folders" browser_color_helper
 check "screensaver, then lock, then screen off; one lock path" idle_order
 check "kernel messages stay off the login console" quiet_console
@@ -1380,7 +1435,7 @@ display_settings_wired() {
     [[ " $(desktop_profile_links "$d") " == *" shared/hypr/display.sh:hypr/display.sh "* ]] || return 1
     [[ " $(desktop_profile_links "$d") " != *"display.lua"* ]] || return 1
   done
-  grep -q '"on-click": "~/.config/hypr/settings.sh"' "$repo/desktops/shared/waybar/config.jsonc" || return 1
+  grep -q '"on-click": "~/.config/hypr/settings.sh --anchor northwest"' "$repo/desktops/shared/waybar/config.jsonc" || return 1
   grep -q '^X-demiArch-Action=display.sh$' "$repo/desktops/shared/settings-apps/demiarch-display-settings.desktop" || return 1
   grep -q 'settings-apps' "$repo/desktops/shared/hypr/settings.sh" || return 1
   grep -q 'cheatsheet.txt' "$repo/desktops/shared/hypr/settings.sh" || return 1
@@ -1420,6 +1475,11 @@ check "wallpaper manager: settings-apps entry, linked in both profiles, ShellChe
   wallpaper_manager_wired
 check "wallpaper manager: enabled/ rotation toggles, image/video preview, rofi UI (mocked)" \
   bash "$repo/tests/test-wallpaper.sh"
+
+# Rofi corner anchoring (demiArch #51): keybinds open the rofi menus centred, the Waybar corner
+# buttons open them in their corner with --anchor, and the placement clears the bar height.
+check "rofi anchoring: keybinds centred, Waybar corner buttons anchored, backdrop kept (mock rofi)" \
+  bash "$repo/tests/test-rofi-anchor.sh"
 
 printf '\n%d passed, %d failed\n' "$passed" "$failed"
 (( failed == 0 ))
