@@ -179,5 +179,109 @@ bash "$display" >/dev/null 2>&1
 check "menu with one monitor skips the picker; 1920x1080 keeps 60.00 Hz" \
   'grep -q "mode = \"1920x1080@60.00\"" "$saved" && ! grep -q -- "-p Monitor" "$MOCK/rofi-args"'
 
+
+# ── Review fixes (PR #30): stopping display.sh during the countdown, lock scope, disabled monitors ──
+both_monitors=$'DP-1 3840x2160@60.00 1\neDP-1 1920x1080@60.00 1.25'
+temp_files() { find "$XDG_RUNTIME_DIR" -maxdepth 1 -name 'demiarch-display.*' ! -name '*.lock' | wc -l; }
+# countdown_pids: the mock rofi waiting on the countdown (and its sleep), if any.
+countdown_pids() { pgrep -f "^sleep 30$" ; }
+
+# wait_for_countdown: wait until the countdown question is on screen.
+wait_for_countdown() {
+  local i
+  for (( i = 0; i < 100; i++ )); do
+    grep -q "Reverts in" "$MOCK/rofi-args" 2>/dev/null && [[ -n $(countdown_pids) ]] && return 0
+    sleep 0.05
+  done
+  return 1
+}
+
+for sig in TERM INT HUP; do
+  reset_state; answers SLEEP
+  set -m
+  DEMIARCH_DISPLAY_CONFIRM_SECONDS=30 bash "$display" apply DP-1 1920x1080@60.00 2 >/dev/null 2>&1 &
+  pid=$!
+  wait_for_countdown || bad "SIG$sig: countdown question never appeared (change)"
+  applied=$(jq -r '.[0] | "\(.width)x\(.height) \(.scale)"' "$MOCK/monitors.json")
+  start=$SECONDS
+  kill -"$sig" "$pid"; wait "$pid"; rc=$?
+  set +m
+  sleep 0.3
+  check "SIG$sig during the countdown of a change exits promptly (status $rc, $(( SECONDS - start ))s), applied was $applied" \
+    '[[ $rc == 143 || $rc == 130 || $rc == 129 ]] && (( SECONDS - start < 5 ))'
+  check "SIG$sig during the countdown of a change closes the countdown question" '[[ -z $(countdown_pids) ]]'
+  check "SIG$sig during the countdown of a change puts the previous mode and scale back" \
+    '[[ $(jq -r ".[0] | \"\(.width)x\(.height)@\(.refreshRate) \(.scale)\""  "$MOCK/monitors.json") == "3840x2160@60.0 1.0" ]] && [[ $(tail -n 1 "$MOCK/log") == *"mode = \"3840x2160@60.00\""*"scale = 1,"* ]] && [[ ! -e $saved ]]' 
+  check "SIG$sig during the countdown of a change leaks no temp file" '[[ $(temp_files) == 0 ]]'
+done
+
+for sig in TERM INT HUP; do
+  reset_state; answers Keep Keep Keep
+  bash "$display" apply DP-1 3840x2160@120.00 1.5 >/dev/null 2>&1
+  bash "$display" apply eDP-1 1920x1080@60.00 1.25 >/dev/null 2>&1
+  before=$(cat "$saved")
+  : > "$MOCK/log"
+  answers SLEEP
+  set -m
+  DEMIARCH_DISPLAY_CONFIRM_SECONDS=30 bash "$display" reset >/dev/null 2>&1 &
+  pid=$!
+  wait_for_countdown || bad "SIG$sig: countdown question never appeared (reset)"
+  dropped=$([[ -e $saved ]] && echo no || echo yes)
+  kill -"$sig" "$pid"; wait "$pid"; rc=$?
+  set +m
+  sleep 0.3
+  check "SIG$sig during the countdown of a reset exits promptly (status $rc), display.lua dropped meanwhile: $dropped" \
+    '[[ $dropped == yes && ( $rc == 143 || $rc == 130 || $rc == 129 ) ]]'
+  check "SIG$sig during the countdown of a reset closes the countdown question" '[[ -z $(countdown_pids) ]]'
+  check "SIG$sig during the countdown of a reset restores display.lua and reloads" \
+    '[[ -e $saved && $(cat "$saved") == "$before" ]] && [[ $(grep -c "^reload$" "$MOCK/log") == 2 ]]'
+  check "SIG$sig during the countdown of a reset leaks no temp file" '[[ $(temp_files) == 0 ]]'
+done
+
+# A reset stopped while a monitor has no saved choice puts back how that monitor looked.
+reset_state; answers Keep
+bash "$display" apply DP-1 3840x2160@120.00 1.5 >/dev/null 2>&1
+answers SLEEP
+DEMIARCH_DISPLAY_CONFIRM_SECONDS=30 bash "$display" reset >/dev/null 2>&1 &
+pid=$!
+wait_for_countdown || bad "countdown question never appeared (reset, unsaved monitor)"
+kill -TERM "$pid"; wait "$pid"
+check "SIGTERM during a reset puts back an unsaved monitor's mode and scale (eDP-1)" \
+  '[[ $(jq -r ".[1] | \"\(.width)x\(.height) \(.scale)\""  "$MOCK/monitors.json") == "1920x1080 1.25" ]] && grep -q "^-- display: DP-1$" "$saved" && [[ $(temp_files) == 0 ]]' 
+
+# Normal answers still settle the change and leave nothing behind.
+reset_state; answers Keep
+bash "$display" apply DP-1 1920x1080@60.00 2 >/dev/null 2>&1
+check "Keep still saves and leaks no temp file" '[[ -e $saved ]] && [[ $(temp_files) == 0 ]]'
+answers Revert
+bash "$display" reset >/dev/null 2>&1
+check "Revert of a reset still restores display.lua and leaks no temp file" '[[ -e $saved ]] && [[ $(temp_files) == 0 ]]'
+
+# The lock belongs to the interactive menu only.
+reset_state
+answers SLEEP
+bash "$display" >/dev/null 2>&1 &
+menu_pid=$!
+for (( i = 0; i < 100; i++ )); do grep -q -- "-p Monitor" "$MOCK/rofi-args" && break; sleep 0.05; done
+bash "$display" >/dev/null 2>&1; second=$?
+check "a second menu while one is open exits without opening another" \
+  '[[ $second == 0 && $(grep -c -- "-p Monitor" "$MOCK/rofi-args") == 1 ]]'
+out=$(timeout 5 bash "$display" list); rc=$?
+check "display.sh list works while the menu holds the lock" \
+  '[[ $rc == 0 && $out == "$both_monitors" ]]'
+out=$(timeout 5 bash "$display" resolutions DP-1); rc=$?
+check "display.sh resolutions works while the menu holds the lock" '[[ $rc == 0 && -n $out ]]'
+kill "$menu_pid" 2>/dev/null; pkill -f "^sleep 30$" 2>/dev/null; wait "$menu_pid" 2>/dev/null
+
+# Disabled monitors are left out.
+reset_state
+jq '. + [{"name": "HDMI-A-1", "disabled": true, "width": 1280, "height": 720, "refreshRate": 60.0,
+         "x": 0, "y": 0, "scale": 1.0, "transform": 0, "availableModes": ["1280x720@60.00Hz"]}]' \
+  "$MOCK/monitors.initial.json" > "$MOCK/monitors.json"
+check "a monitor with disabled: true is left out of list" '! bash "$display" list | grep -q HDMI-A-1 && [[ $(bash "$display" list | wc -l) == 2 ]]'
+answers Back
+bash "$display" >/dev/null 2>&1
+check "a monitor with disabled: true is left out of the menu's monitor picker" '! grep -q HDMI-A-1 "$MOCK/rofi-args"'
+
 printf '\n%d passed, %d failed\n' "$passed" "$failed"
 (( failed == 0 ))

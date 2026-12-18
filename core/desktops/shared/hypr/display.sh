@@ -36,9 +36,12 @@ if ! command -v hyprctl >/dev/null || ! command -v jq >/dev/null; then
   exit 1
 fi
 
-# One display menu at a time.
-exec 9>"$runtime/demiarch-display.$(id -u).lock"
-flock -n 9 || exit 0
+# One display menu at a time. Only the interactive menu takes the lock, so the helpers
+# (list, resolutions, rates) still answer while a menu is open.
+if [[ ${1:-menu} == menu ]]; then
+  exec 9>"$runtime/demiarch-display.$(id -u).lock"
+  flock -n 9 || exit 0
+fi
 
 # ───────────────────────────────────────────────────────────────────────────── monitors ──
 monitors_json='[]'
@@ -47,7 +50,7 @@ load_monitors() {
   jq -e 'type == "array"' <<< "$monitors_json" >/dev/null 2>&1 || monitors_json='[]'
 }
 
-monitor_names() { jq -r '.[].name' <<< "$monitors_json"; }
+monitor_names() { jq -r '.[] | select(.disabled != true) | .name' <<< "$monitors_json"; }
 
 # monitor_field NAME FIELD: one field of a monitor, as text.
 monitor_field() {
@@ -178,13 +181,100 @@ restore_snapshot() {
   rm -f "$snapshot_file"
 }
 
-# ask_keep TEXT: true when the user picks Keep before the countdown ends.
+# A change waiting for the Keep/Revert answer: "change NAME OLD_MODE OLD_SCALE", or "reset"
+# followed by the monitors' old settings, one "NAME MODE SCALE" per line. Empty when nothing
+# waits. While it is set, being stopped (SIGTERM, SIGINT, SIGHUP, or any exit) puts the previous
+# settings back, the same as Revert.
+pending_file=""
+confirm_pid=""
+confirm_out=""
+
+# revert_reset: undo a reset (see reset_settings).
+revert_reset() {
+  local n mode scale saved
+  restore_snapshot
+  hyprctl reload >/dev/null 2>&1 || true
+  # Saved choices are back after the reload; a monitor without one goes back to how it looked.
+  while read -r n mode scale; do
+    [[ -n $n ]] || continue
+    saved=$(saved_for "$n")
+    [[ -n $saved ]] && continue
+    load_monitors
+    restore_live "$n" "$mode" "$scale"
+  done < <(tail -n +2 "$pending_file")
+}
+
+# kill_confirm: close the countdown question: its timeout, rofi and anything rofi started.
+# The question runs in its own session (setsid), so its process group can be signalled
+# without touching display.sh or anything else.
+kill_confirm() {
+  local i
+  [[ -n $confirm_pid ]] || return 0
+  kill -TERM -- "-$confirm_pid" 2>/dev/null || kill -TERM "$confirm_pid" 2>/dev/null || true
+  for (( i = 0; i < 20; i++ )); do
+    kill -0 -- "-$confirm_pid" 2>/dev/null || break
+    sleep 0.05
+  done
+  kill -KILL -- "-$confirm_pid" 2>/dev/null || true
+  wait "$confirm_pid" 2>/dev/null || true
+  confirm_pid=""
+}
+
+cleanup_pending() {
+  local kind name mode scale
+  [[ -n $pending_file && -f $pending_file ]] || return 0
+  kill_confirm
+  read -r kind name mode scale < "$pending_file" || true
+  case $kind in
+    change) restore_live "$name" "$mode" "$scale"; restore_snapshot ;;
+    reset) revert_reset ;;
+  esac
+  rm -f "$pending_file" "$snapshot_file" "$confirm_out"
+  pending_file=""
+}
+
+# end_pending: the answer is in (Keep, Revert, Escape or timeout); the caller settles it.
+end_pending() {
+  trap - EXIT
+  trap - TERM INT HUP
+  rm -f "$pending_file"
+  pending_file=""
+}
+
+stopped() {
+  trap - EXIT
+  trap - TERM INT HUP
+  cleanup_pending
+  exit $(( 128 + $1 ))
+}
+
+# begin_pending KIND ...: arm the cleanup before the change goes live.
+begin_pending() {
+  pending_file=$(mktemp "$runtime/demiarch-display.pending.XXXXXX") || die "cannot write to $runtime"
+  if [[ $1 == change ]]; then printf '%s\n' "$*" > "$pending_file"
+  else printf '%s\n' "$@" > "$pending_file"; fi
+  trap 'cleanup_pending' EXIT
+  trap 'stopped 15' TERM
+  trap 'stopped 2' INT
+  trap 'stopped 1' HUP
+}
+
+# ask_keep TEXT: true when the user picks Keep before the countdown ends. The question runs in
+# the background and is waited for, so a signal that stops display.sh is handled right away
+# instead of after the countdown.
 ask_keep() {
-  local choice
-  choice=$(printf '%s\n' "Keep" "Revert" \
-    | timeout "$confirm_seconds" rofi -dmenu -p "$1 Reverts in ${confirm_seconds}s" -no-custom -i \
-        -selected-row 1 -theme-str "$(menu_theme 2 520)" 2>/dev/null) || return 1
-  [[ $choice == Keep ]]
+  local choice status=0
+  confirm_out=$(mktemp "$runtime/demiarch-display.answer.XXXXXX") || return 1
+  printf '%s\n' "Keep" "Revert" \
+    | setsid timeout "$confirm_seconds" rofi -dmenu -p "$1 Reverts in ${confirm_seconds}s" -no-custom -i \
+        -selected-row 1 -theme-str "$(menu_theme 2 520)" > "$confirm_out" 2>/dev/null &
+  confirm_pid=$!
+  wait "$confirm_pid" || status=$?
+  confirm_pid=""
+  choice=$(cat "$confirm_out" 2>/dev/null)
+  rm -f "$confirm_out"
+  confirm_out=""
+  (( status == 0 )) && [[ $choice == Keep ]]
 }
 
 # ──────────────────────────────────────────────────────────────────────────────── menus ──
@@ -229,18 +319,22 @@ change() {
   [[ -n $(monitor_field "$name" width) ]] || die "no monitor called $name"
   old_mode=$(current_mode "$name"); old_scale=$(current_scale "$name")
   snapshot
+  begin_pending change "$name" "$old_mode" "$old_scale"
   if ! apply_live "$name" "$mode" "$scale"; then
+    end_pending
     restore_live "$name" "$old_mode" "$old_scale"
     rm -f "$snapshot_file"
     notify "Display settings" "Hyprland did not accept $mode, scale $scale on $name"
     return 1
   fi
   if ask_keep "Keep $mode, scale $scale on $name?"; then
+    end_pending
     write_entry "$name" "$mode" "$scale"
     rm -f "$snapshot_file"
     notify "Display settings" "$name: $mode, scale $scale saved"
     return 0
   fi
+  end_pending
   restore_live "$name" "$old_mode" "$old_scale"
   restore_snapshot
   return 0
@@ -248,7 +342,7 @@ change() {
 
 # reset_settings NAME|"": drop saved settings and reload, so hardware.lua decides again.
 reset_settings() {
-  local name=${1:-} n saved i
+  local name=${1:-} n
   [[ -z $name ]] || valid_name "$name" || die "not a monitor name: $name"
   local -a old_names=() old_modes=() old_scales=()
   while read -r n; do
@@ -256,22 +350,21 @@ reset_settings() {
     old_names+=("$n"); old_modes+=("$(current_mode "$n")"); old_scales+=("$(current_scale "$n")")
   done < <(monitor_names)
   snapshot
+  local -a old_lines=(reset)
+  for i in "${!old_names[@]}"; do
+    old_lines+=("${old_names[$i]} ${old_modes[$i]} ${old_scales[$i]}")
+  done
+  begin_pending "${old_lines[@]}"
   drop_entry "$name"
   hyprctl reload >/dev/null 2>&1 || true
   if ask_keep "Keep the auto-detected display settings?"; then
+    end_pending
     rm -f "$snapshot_file"
     notify "Display settings" "Back to the auto-detected display settings"
     return 0
   fi
-  restore_snapshot
-  hyprctl reload >/dev/null 2>&1 || true
-  # Saved choices are back after the reload; a monitor without one goes back to how it looked.
-  for i in "${!old_names[@]}"; do
-    saved=$(saved_for "${old_names[$i]}")
-    [[ -n $saved ]] && continue
-    load_monitors
-    restore_live "${old_names[$i]}" "${old_modes[$i]}" "${old_scales[$i]}"
-  done
+  revert_reset
+  end_pending
   return 0
 }
 
