@@ -803,16 +803,38 @@ workspace_cards_ok() {
 # that touch a screen edge: top and left, top, top and right, bottom and left, bottom and right
 # for the five pills, and the bottom for every workspace card.
 screen_edge_borders_hidden_ok() {
-  local selector edge_sides hidden_sides side rule pill_group
+  local selector edge_sides hidden_sides side rule blocks rest pill_group
   while IFS='|' read -r selector edge_sides; do
-    # The bottom right pill's selector is also the last line of the shared pill group rule, so
-    # take the last rule that starts with the selector, which is its own edge-anchored rule.
-    rule=$(awk -v sel="$selector" '
-      $0 == sel " {" { on = 1; block = "" }
-      on { block = block $0 "\n" }
-      on && /^}/ { on = 0; last = block }
-      END { printf "%s", last }
+    # Every rule that starts with the selector, in file order, separated by a form feed. The
+    # bottom right pill's selector is also the last line of the shared pill group rule, so for
+    # the pills only the last such rule, its own edge-anchored rule, is checked. The workspace
+    # cards have their own rule plus later rules that only restyle them (the gradient), so for
+    # them the edge-anchored rule is checked and every later rule must not bring the bottom
+    # border back.
+    blocks=$(awk -v sel="$selector" '
+      $0 == sel " {" { on = 1; if (n++) printf "\f" }
+      on { print }
+      on && /^}/ { on = 0 }
     ' "$repo/desktops/shared/waybar/style.css")
+    rule=${blocks##*$'\f'}
+    if [[ $selector == '#workspaces button' ]]; then
+      # The first rule that hides the bottom border is the cards' edge-anchored rule.
+      rule=
+      rest=$blocks
+      while [[ -n $rest ]]; do
+        rule=${rest%%$'\f'*}
+        if [[ $rest == *$'\f'* ]]; then rest=${rest#*$'\f'}; else rest=; fi
+        grep -qx '  border-bottom: none;' <<< "$rule" && break
+        rule=
+      done
+      # No later rule may show the bottom border again: a bottom border that is not none, or a
+      # border shorthand (which resets every side) that is not none or 0.
+      ! grep -Eq '^  border-bottom: ' <<< "$rest" ||
+        ! grep -E '^  border-bottom: ' <<< "$rest" | grep -qvx '  border-bottom: none;' || return 1
+      ! grep -Eq '^  border(-style|-width)?: ' <<< "$rest" ||
+        ! grep -E '^  border(-style|-width)?: ' <<< "$rest" |
+          grep -qvE '^  border(-style|-width)?: (none|0)( |;)' || return 1
+    fi
     [[ -n $rule ]] || return 1
     # A shorthand that clears the whole border would hide the inward sides too.
     ! grep -Eq '^  border(-style|-width)?: (none|0)' <<< "$rule" || return 1
