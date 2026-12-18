@@ -1857,6 +1857,11 @@ check "matugen: every post_hook is bounded by a timeout, swaync-client and hyprc
 check "network manager: native GTK3 app, nmcli backend, Waybar + Settings Hub wiring (mocked)" \
   bash "$repo/tests/test-network-manager.sh"
 
+# fastfetch: PSY's Dec 12 config with the dA logo, psy-gradient, bash and nushell integration,
+# and the matugen _base.conf palette.
+check "fastfetch: dA logo config, psy-gradient fallbacks, bash/nushell banner, profiles and matugen _base.conf" \
+  bash "$repo/tests/test-fastfetch.sh"
+
 # Optical S/PDIF (IEC958) default output (demiArch #78): the WirePlumber drop-in lowers the
 # priority of alsa_output.*iec958* sinks, the pipewire module links it, and the recovery step
 # moves a session stuck on IEC958 off it without touching analog or headless machines.
