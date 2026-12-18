@@ -217,6 +217,32 @@ PATH="$work/bin-nompv:/usr/bin:/bin" bash "$wp" set "$lib/wave.mp4"
 check "wallpaper.sh set: video without mpvpaper falls back cleanly to swaybg with extracted frame" \
   'grep -q "^swaybg -m fill -i $XDG_CACHE_HOME/demiarch/wallpaper-frame.jpg$" "$MOCK/log" && ! grep -q "^mpvpaper " "$MOCK/log"'
 
+# Regression (PR #56 review): no mpvpaper, a corrupt video, and a frame left by an earlier
+# video. The stale frame must not be shown, and nothing may change.
+frame=$XDG_CACHE_HOME/demiarch/wallpaper-frame.jpg
+pkill -u "$(id -u)" -f "$work/bin(-nompv)?/(swaybg|mpvpaper)" 2>/dev/null; pkill -u "$(id -u)" -f '^sleep 60$' 2>/dev/null; sleep 0.2
+PATH="$work/bin-nompv:/usr/bin:/bin" swaybg -m fill -i "$lib/My Space Pic.png" &
+sleep 0.2
+printf '%s\n' "$lib/My Space Pic.png" > "$XDG_STATE_HOME/demiarch/wallpaper-current"
+mkdir -p "$XDG_CACHE_HOME/demiarch"
+printf 'STALE-FRAME-OF-EARLIER-VIDEO' > "$frame"
+printf 'corrupt' > "$lib/broken.mov"
+old_pids=$(ps -u "$(id -u)" -o pid=,args= | grep -E "(^|/)(bash )?[^ ]*(swaybg|mpvpaper)( |$)" | awk '{print $1}' | sort | tr '\n' ' ')
+reset_mock
+PATH="$work/bin-nompv:/usr/bin:/bin" MOCK_FFMPEG_FAIL=1 bash "$wp" set "$lib/broken.mov" 2>/dev/null; rc=$?
+sleep 0.2
+new_pids=$(ps -u "$(id -u)" -o pid=,args= | grep -E "(^|/)(bash )?[^ ]*(swaybg|mpvpaper)( |$)" | awk '{print $1}' | sort | tr '\n' ' ')
+check "stale frame: corrupt video without mpvpaper exits non-zero and keeps the running renderer" \
+  '[[ $rc != 0 && -n ${old_pids// } && $new_pids == "$old_pids" ]]'
+check "stale frame: corrupt video without mpvpaper leaves wallpaper-current and the cached frame untouched" \
+  '[[ $(cat "$XDG_STATE_HOME/demiarch/wallpaper-current") == "$lib/My Space Pic.png" && $(cat "$frame") == STALE-FRAME-OF-EARLIER-VIDEO ]]'
+check "stale frame: corrupt video without mpvpaper never starts swaybg with the stale frame" \
+  '! grep -q "^swaybg " "$MOCK/log"'
+check "stale frame: no temp frame file is left behind" \
+  '! compgen -G "$XDG_CACHE_HOME/demiarch/wallpaper-frame.tmp.*.jpg" >/dev/null'
+rm -f "$lib/broken.mov"
+pkill -u "$(id -u)" -f "$work/bin(-nompv)?/(swaybg|mpvpaper)" 2>/dev/null; pkill -u "$(id -u)" -f '^sleep 60$' 2>/dev/null; sleep 0.2
+
 # ──────────────────────────────────────────────────────────────────── video thumbnails ──
 check "thumb: image returns its own file path" \
   '[[ $(bash "$wm" thumb "$lib/enabled/alpha.jpg") == "$lib/enabled/alpha.jpg" ]]'

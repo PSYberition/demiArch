@@ -219,7 +219,7 @@ thumb_for() {
   fi
   if command -v ffmpeg >/dev/null; then
     tmp=$thumb_dir/.$key.$$.tmp.jpg
-    if ffmpeg -y -loglevel error -i "$file" -vframes 1 -q:v 4 -vf 'scale=256:-1' "$tmp" 2>/dev/null && [[ -s $tmp ]]; then
+    if timeout 5 ffmpeg -y -loglevel error -i "$file" -vframes 1 -q:v 4 -vf 'scale=256:-1' "$tmp" 2>/dev/null && [[ -s $tmp ]]; then
       mv -f -- "$tmp" "$thumb"
       printf '%s' "$thumb"
       return 0
@@ -231,7 +231,6 @@ thumb_for() {
 
 # ─────────────────────────────────────────────────────────────────────── GTK3 window ──
 interactive() {
-  exec 9>&-  # the window does not hold the lock while it runs
   if command -v python3 >/dev/null && [[ -f $here/wallpaper-manager.py ]]; then
     exec python3 "$here/wallpaper-manager.py" "$folder"
   fi

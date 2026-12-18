@@ -155,7 +155,7 @@ new_renderer() {
 # ignored until it is done). Returns 1, leaving the old wallpaper and wallpaper-current alone,
 # when the new renderer does not start.
 show() {
-  local file=$1 old new='' image='' rc=0
+  local file=$1 old new='' image='' frame_tmp rc=0
   trap '' HUP INT TERM
   old=$(renderer_pids)
   wait_for_monitor
@@ -163,9 +163,20 @@ show() {
     launch mpvpaper -p -o "no-audio loop" ALL "$file"
   else
     if is_video "$file"; then
-      # No mpvpaper: a video shows its first frame.
-      extract_frame "$file" "$cache/wallpaper-frame.jpg" || true
-      image=$cache/wallpaper-frame.jpg
+      # No mpvpaper: a video shows its first frame. Extract into a temp file first, so a video
+      # that fails to decode never falls back to the frame left by an earlier video. On failure
+      # the old wallpaper and wallpaper-current stay as they were.
+      frame_tmp=$cache/wallpaper-frame.tmp.$$.jpg
+      rm -f "$frame_tmp"
+      if extract_frame "$file" "$frame_tmp" && [[ -s $frame_tmp ]]; then
+        mv -f "$frame_tmp" "$cache/wallpaper-frame.jpg"
+        image=$cache/wallpaper-frame.jpg
+      else
+        rm -f "$frame_tmp"
+        say "Could not show ${file##*/}: the wallpaper on screen stays as it was."
+        trap - HUP INT TERM
+        return 1
+      fi
     else
       image=$file
     fi

@@ -36,9 +36,15 @@ def library_dir(arg=None):
     return os.path.join(pics, "wallpapers")
 
 
-def run_manager(args, folder):
+# Seconds a thumbnail lookup may take before the card falls back to a generic icon, so one
+# bad video cannot hang window startup (wallpaper-manager.sh also stops ffmpeg after 5 s).
+THUMB_TIMEOUT = 10
+
+
+def run_manager(args, folder, timeout=None):
     env = dict(os.environ, WALLPAPER_DIR=folder)
-    return subprocess.run([MANAGER] + args, env=env, capture_output=True, text=True)
+    return subprocess.run([MANAGER] + args, env=env, capture_output=True, text=True,
+                          timeout=timeout)
 
 
 def gallery(folder):
@@ -50,7 +56,10 @@ def gallery(folder):
         if len(parts) != 5:
             continue
         status, kind, active, name, path = parts
-        thumb = run_manager(["thumb", path], folder).stdout.strip()
+        try:
+            thumb = run_manager(["thumb", path], folder, timeout=THUMB_TIMEOUT).stdout.strip()
+        except subprocess.TimeoutExpired:
+            thumb = "video-x-generic" if kind == "video" else ""
         items.append({"status": status, "kind": kind, "active": active == "active",
                       "name": name, "path": path, "thumb": thumb})
     return items

@@ -175,6 +175,14 @@ class SettingsWindow(Gtk.Window):
         self.status_box.pack_start(self.status, True, True, 0)
         root.pack_start(self.status_box, False, False, 0)
         self.connect("destroy", Gtk.main_quit)
+        self.connect("key-press-event", self.on_key_press)
+
+    def on_key_press(self, _widget, event):
+        """Esc closes the window, like the other demiArch settings menus."""
+        if event.keyval == Gdk.KEY_Escape:
+            self.close()
+            return True
+        return False
 
     def add_header_button(self, label, callback, suggested=False, at_start=False):
         button = Gtk.Button(label=label)
