@@ -179,7 +179,7 @@ watcher_relinks_and_ends() {
   new_home
   mkdir -p "$STEAM/ubuntu12_32"
   STEAM_HOLD=1 steam_bg "$script" &
-  local w=$! kids
+  local w=$!
   wait_for 5 test -s "$work/steam-args" || return 1
   wait_for 5 hooked "$STEAM" || return 1
   # A Steam self-update puts the real library back and restarts the client.
