@@ -2035,5 +2035,11 @@ check "icons: papirus-icon-theme and the Papirus-Dark default icon theme (#89, m
 # update and ends with Steam, and "prepare" is idempotent and does nothing in a dry run.
 check "steam: Millennium hooked from the first start, Material-Theme in millennium/themes (#97, mocked)"   bash "$repo/tests/test-steam.sh"
 
+# Spotify first start (demiArch #96): demiarch-spotify downloads Spotify with
+# spotify-launcher --no-exec and seeds an empty prefs file when needed, so the Spicetify
+# matugen theme is applied before the very first launch.
+check "spotify: Spicetify matugen theme applied on the very first start (#96, mocked)" \
+  bash "$repo/tests/test-spotify.sh"
+
 printf '\n%d passed, %d failed\n' "$passed" "$failed"
 (( failed == 0 ))
